@@ -208,14 +208,15 @@ function Start({ catalog, runs, onError, onCreated }: { catalog: Catalog | null;
     <div className="space-y-10">
       <WorkspacePageHeader title="Deliveries" description="Check the files a CDMO sends you. Every extracted value links back to its source." />
       {demoWorkspace && <Callout tone="info" title="Try your own delivery">Upload non-confidential files you are authorized to share, or use a sample below. Demo processing uses local preview extraction without hosted model calls; unsupported formats and ambiguous mappings may need review. Your workspace expires after 24 hours. Conversations and feedback may be retained for product improvement.</Callout>}
-      <div className="grid gap-8 lg:grid-cols-[1fr_1fr]">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(260px,1fr)]">
         <section className="space-y-4">
           <label className="block">
-            <span className="text-[12px] font-medium uppercase tracking-wide text-text-tertiary">CDMO</span>
-            <input list="cmo-names" value={cmo} onChange={e => setCmo(e.target.value)} placeholder="e.g. Acme Biologics" aria-label="CDMO name"
+            <span className="text-[12px] font-medium uppercase tracking-wide text-text-secondary">CDMO <span className="normal-case text-brand-teal">· Required</span></span>
+            <input list="cmo-names" value={cmo} onChange={e => setCmo(e.target.value)} placeholder="e.g. Acme Biologics" aria-label="CDMO name" aria-describedby="cmo-name-hint" required
               className="mt-2 h-11 w-full rounded-[3px] border border-border-strong bg-white px-3 text-[15px] focus:border-brand-teal focus:outline-none" />
             <datalist id="cmo-names">{catalog?.cmos.filter(c => !c.includes('· demo')).map(c => <option key={c} value={c} />)}</datalist>
           </label>
+          <p id="cmo-name-hint" className="!mt-2 text-xs text-text-secondary">Enter the CDMO name before adding files.</p>
           <button data-guide="delivery-files" onClick={() => input.current?.click()} disabled={!!busy}
             onDragOver={e => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={e => { e.preventDefault(); setDragging(false); void dropped(e.dataTransfer).then(check); }}
             className={cn('flex h-[260px] w-full flex-col items-center justify-center gap-3 rounded-2xl border border-dashed text-center transition-colors',
@@ -228,12 +229,10 @@ function Start({ catalog, runs, onError, onCreated }: { catalog: Catalog | null;
           <input ref={folderInput} type="file" multiple className="hidden" aria-label="Delivery folder" {...{ webkitdirectory: '' }} onChange={e => void check(picked(e.target.files))} />
           <p className="text-center text-[12.5px] text-text-tertiary">or <button type="button" disabled={!!busy} onClick={() => folderInput.current?.click()} className="text-brand-teal hover:underline">choose a whole folder</button></p>
         </section>
-        <DemoCard catalog={catalog} onError={onError} />
-      </div>
-      {mine.length > 0 && (
-        <section>
-          <h2 className="font-display text-[22px] font-light tracking-tight text-ink">Recent deliveries</h2>
-          <ul className="mt-4 divide-y divide-border-hairline border-y border-border-hairline">
+        <section className="rounded-card border border-border-hairline bg-surface px-5 py-4" aria-labelledby="recent-deliveries-heading">
+          <h2 id="recent-deliveries-heading" className="font-display text-[22px] font-light tracking-tight text-ink">Recent deliveries</h2>
+          {!mine.length && <p className="mt-2 text-sm leading-6 text-text-secondary">Recent uploads will appear here once you start a delivery.</p>}
+          {mine.length > 0 && <ul className="mt-4 divide-y divide-border-hairline border-t border-border-hairline">
             {mine.slice(0, 12).map(r => {
               const s = state(r);
               return (
@@ -244,9 +243,10 @@ function Start({ catalog, runs, onError, onCreated }: { catalog: Catalog | null;
                 </button></li>
               );
             })}
-          </ul>
+          </ul>}
         </section>
-      )}
+      </div>
+      <DemoCard catalog={catalog} onError={onError} />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { ArrowDown, ArrowDownToLine, ArrowRight, ChevronDown, ExternalLink } fro
 import data from '@/data/lyo-study.json';
 import { agentArms, Bars, BudgetChart, Figure, format, OutcomeChart, eyebrow, type Cohort, type Task } from './LyoCharts';
 import { LyoModelMath } from './LyoModelMath';
+import { StudySectionNav } from './StudySectionNav';
 import { DecisionTemperatureChart } from './DecisionTemperatureChart';
 
 const base='/case-study-results/freeze-drying/';
@@ -50,9 +51,9 @@ export default function FreezeDryingStudy() {
       <p className="mt-6 border-t border-border-hairline pt-4 text-xs leading-5 text-text-secondary"><strong className="font-semibold text-amber-800">One unsafe choice in each follow-up arm.</strong> The simulation shares physical assumptions with the model. Real manufacturing benefit is unproven.</p>
       <p className="mt-3 max-w-3xl text-xs leading-5 text-text-secondary">The headline uses a post-hoc motivated follow-up on reused cases. Budget, wall time and final-turn submission policy changed together.</p>
     </header>
-    <nav aria-label="Freeze-drying study sections" className="my-6 flex flex-wrap gap-x-6 gap-y-3 text-xs font-medium text-text-secondary">{[['results','Results'],['budget','Budget sensitivity'],['decision-example','A decision in detail'],['model-math','Model & mathematics'],['evidence','Evidence & downloads']].map(([id,label])=><a key={id} href={`#${id}`} className="hover:text-brand-teal hover:underline">{label}</a>)}</nav>
+    <StudySectionNav />
 
-    <section id="results" aria-labelledby="results-heading" className="scroll-mt-6">
+    <section id="results" aria-labelledby="results-heading" className="scroll-mt-48 sm:scroll-mt-36">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-5"><div><p className={eyebrow}>Agent vs. agent + revised model</p><h2 id="results-heading" className="mt-2 font-display text-2xl font-medium tracking-tight">Explore the measured outcomes</h2></div><a href="#model-math" className="inline-flex items-center gap-2 text-xs font-semibold text-brand-teal">How the model works <ArrowDown size={14}/></a></div>
       <div className="mb-6 rounded-xl border border-border-hairline bg-surface p-4 sm:p-5">
         <div role="group" aria-label="Experiment protocol" className="flex flex-wrap gap-2">{(['sensitivity','primary'] as const).map(value=><button key={value} type="button" aria-pressed={cohort===value} onClick={()=>setCohort(value)} className={`rounded-lg border px-4 py-2.5 text-xs font-medium transition-colors ${cohort===value?'border-brand-teal bg-brand-teal text-white':'border-border-strong text-text-secondary hover:border-brand-teal'}`}>{value==='sensitivity'?'Follow-up · 6 cases':'Original · 24 cases'}</button>)}</div>
@@ -70,9 +71,9 @@ export default function FreezeDryingStudy() {
       </div>
     </section>
 
-    <section id="budget" className="mt-12 scroll-mt-6" aria-labelledby="budget-heading"><p className={eyebrow}>Checking the comparison itself</p><h2 id="budget-heading" className="mb-5 mt-2 font-display text-2xl font-medium tracking-tight">More time changes the story</h2><Figure title="Same six cases. A changed workflow." description="Completed submissions across both tasks, out of 12 per arm. This chart always uses the same six-case subset." note="The no-model-tool completion gap narrowed. More calls, more wall time and a submission-only final turn changed together; this cannot isolate a pure budget effect. One run per arm is exploratory evidence."><div className="mb-2 flex flex-wrap gap-5 text-xs text-text-secondary">{agentArms.map(a=><span key={a.key}><i className="mr-2 inline-block h-2.5 w-2.5 rounded-full" style={{background:a.color}}/>{a.label}</span>)}</div><div className="mx-auto max-w-2xl"><BudgetChart/></div></Figure></section>
+    <section id="budget" className="mt-12 scroll-mt-48 sm:scroll-mt-36" aria-labelledby="budget-heading"><p className={eyebrow}>Checking the comparison itself</p><h2 id="budget-heading" className="mb-5 mt-2 font-display text-2xl font-medium tracking-tight">More time changes the story</h2><Figure title="Same six cases. A changed workflow." description="Completed submissions across both tasks, out of 12 per arm. This chart always uses the same six-case subset." note="The no-model-tool completion gap narrowed. More calls, more wall time and a submission-only final turn changed together; this cannot isolate a pure budget effect. One run per arm is exploratory evidence."><div className="mb-2 flex flex-wrap gap-5 text-xs text-text-secondary">{agentArms.map(a=><span key={a.key}><i className="mr-2 inline-block h-2.5 w-2.5 rounded-full" style={{background:a.color}}/>{a.label}</span>)}</div><div className="mx-auto max-w-2xl"><BudgetChart/></div></Figure></section>
 
-    <section id="decision-example" className="mt-12 scroll-mt-6" aria-labelledby="example-heading">
+    <section id="decision-example" className="mt-12 scroll-mt-48 sm:scroll-mt-36" aria-labelledby="example-heading">
       <p className={eyebrow}>One decision, opened up · LYO-8f799557ef</p>
       <h2 id="example-heading" className="mt-2 font-display text-2xl font-medium tracking-tight">A tiny nominal margin changed the proposal</h2>
       <p className="mb-5 mt-3 max-w-2xl text-sm leading-6 text-text-secondary">The revised model predicted only 0.018°C of margin on KEEP. The agent chose a slower shelf schedule with about 1.05°C of predicted margin. The hidden simulation found that choice feasible.</p>
@@ -88,7 +89,7 @@ export default function FreezeDryingStudy() {
 
     <LyoModelMath/>
 
-    <section id="evidence" className="mt-14 scroll-mt-6" aria-labelledby="evidence-heading"><p className={eyebrow}>Trace the result</p><h2 id="evidence-heading" className="mt-2 font-display text-2xl font-medium tracking-tight">The evidence behind the graphs</h2>
+    <section id="evidence" className="mt-14 scroll-mt-48 sm:scroll-mt-36" aria-labelledby="evidence-heading"><p className={eyebrow}>Trace the result</p><h2 id="evidence-heading" className="mt-2 font-display text-2xl font-medium tracking-tight">The evidence behind the graphs</h2>
       <details className="group mt-6 rounded-xl border border-border-hairline bg-surface"><summary className="flex cursor-pointer list-none justify-between gap-4 p-5 text-sm font-semibold [&::-webkit-details-marker]:hidden">Does the agent add value beyond the revised model alone?<ChevronDown size={18} className="shrink-0 transition-transform group-open:rotate-180"/></summary><div className="border-t border-border-hairline p-5 text-xs leading-6 text-text-secondary"><p>These deterministic controls help separate the value of the model from the value of an agent choosing how to use it. They follow the selected protocol’s cases. A small difference is not proof of a general agent advantage.</p><div className="mt-4 overflow-x-auto"><table className="w-full text-left text-xs"><caption className="sr-only">Feasible choices: revised model selector versus agent plus revised model</caption><thead><tr>{['Task','Revised model-only','Agent + revised model'].map(h=><th className="border-b border-border-strong py-3 pr-4" scope="col" key={h}>{h}</th>)}</tr></thead><tbody>{(['forecast','pretransfer'] as const).map(t=><tr className="border-b border-border-hairline" key={t}><th className="py-3 pr-4 font-medium" scope="row">{t==='forecast'?'After 6 h':'Before transfer'}</th><td className="py-3 pr-4">{study.model_only_C[t].feasible_selections}/{study.cases}</td><td className="py-3">{groups.C[t].feasible_selections}/{study.cases}</td></tr>)}</tbody></table></div></div></details>
       <div className="mt-5 grid gap-x-8 sm:grid-cols-2">{[
         ['primary-brief.pdf','Primary study · PDF'],['sensitivity-brief.pdf','Follow-up study · PDF'],

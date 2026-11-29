@@ -8,13 +8,12 @@ import { PreviewPhysics } from '@/components/landing/Sections';
 import { cn } from '@/lib/cn';
 
 const steps = [
-  { title: 'Bring the records together', label: 'Data intake', icon: Database, description: 'Start with records from existing systems. Inspect mapping gaps before accepting a dataset.', next: 'Review the missing unit with the source owner before publishing.' },
+  { title: 'Bring the records together', label: 'CDMO data review', icon: Database, description: 'Start with records from existing systems. Inspect mapping gaps before accepting a dataset.', next: 'Review the missing unit with the source owner before publishing.' },
   { title: 'Find the batch that needs attention', label: 'Batch monitoring', icon: Activity, description: 'Compare a batch with its reference trajectory. An observed departure prompts review; it does not establish a cause.', next: 'Inspect the feed change alongside equipment and lab records.' },
-  { title: 'Follow the evidence', label: 'Investigation', icon: FileText, description: 'Review supporting records, competing explanations and missing evidence in one place.', next: 'Request the pump inspection record to test the leading hypothesis.' },
-  { title: 'Explore a possible change', label: 'Forecasting', icon: GitCompareArrows, description: 'Compare illustrative model scenarios. Keep assumptions and uncertainty visible.', next: 'Characterize the receiving equipment and verify its limits before engineering use.' },
+  { title: 'Follow the evidence', label: 'Deviation RCA', icon: FileText, description: 'Review supporting records, competing explanations and missing evidence in one place.', next: 'Request the pump inspection record to test the leading hypothesis.' },
+  { title: 'Explore a possible change', label: 'Freeze-drying forecast', icon: GitCompareArrows, description: 'Compare illustrative model scenarios. Keep assumptions and uncertainty visible.', next: 'Characterize the receiving equipment and verify its limits before engineering use.' },
   { title: 'Prepare a reviewable next step', label: 'Human review', icon: ClipboardCheck, description: 'Give the reviewer a specific proposal and the evidence needed to decide. Proposal, approval and execution remain separate.', next: 'A named reviewer must authorize any consequential action in the existing system of record.' },
 ];
-const topics = ['CDMO Data Review', 'Batch Monitoring', 'Deviation RCA', 'Freeze-Drying Forecast', 'Human Review'];
 
 export function PlatformTour() {
   const [active, setActive] = useState(0);
@@ -24,19 +23,19 @@ export function PlatformTour() {
     : unitReview === 'flagged' ? 'Wait for the source owner to verify the unit before publishing.'
       : 'Review the remaining records before publishing. The original workbook is unchanged.';
 
-  return <section id="platform-tour" aria-labelledby="platform-tour-heading" className="scroll-mt-6">
+  return <section id="platform-tour" aria-labelledby="platform-tour-heading" className="scroll-mt-24">
       <p className="lp-eyebrow">2-Minute Platform Tour</p>
       <h2 id="platform-tour-heading" className="mt-3 font-display text-3xl font-medium tracking-tight sm:text-4xl">From scattered records to a reviewable decision.</h2>
       <p className="mt-3 max-w-3xl text-sm leading-6 text-text-secondary">Explore UP-01 at your own pace. The campaign’s records, values and forecasts are synthetic. The separate CDMO preview uses published CHO data. No connection to plant systems is required.</p>
-      <div role="group" aria-label="Jump to a topic" className="mt-6 flex flex-wrap gap-2">
-        {topics.map((topic, index) => <button key={topic} type="button" aria-pressed={active === index} onClick={() => setActive(index)}
-          className={cn('min-h-10 rounded-pill border px-3 py-1.5 text-xs font-medium', active === index
-            ? 'border-brand-teal bg-brand-teal-light text-brand-teal-dark' : 'border-border-hairline bg-surface text-text-secondary hover:border-brand-teal')}>
-          {topic}
+      <nav aria-label="Walkthrough steps" className="my-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+        {steps.map(({ label, icon: Icon }, index) => <button key={label} type="button" aria-current={active === index ? 'step' : undefined}
+          aria-controls="tour-step" onClick={() => setActive(index)}
+          className={cn('flex items-center gap-2 rounded-lg border p-3 text-left text-sm', active === index
+            ? 'border-brand-teal bg-brand-teal-light text-brand-teal-dark' : 'border-border-hairline bg-surface hover:border-brand-teal')}>
+          <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span>{index + 1}. {label}</span>
         </button>)}
-      </div>
-      <nav aria-label="Walkthrough steps" className="my-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">{steps.map((s,i) => <button key={s.label} aria-current={active===i?'step':undefined} onClick={()=>setActive(i)} className={`flex items-center gap-2 rounded-lg border p-3 text-left text-sm ${active===i?'border-brand-teal bg-brand-teal-light text-brand-teal':'border-border-hairline bg-white'}`}><s.icon className="h-4 w-4 shrink-0"/><span>{i+1}. {s.label}</span></button>)}</nav>
-      <section aria-label={step.label} className="overflow-hidden rounded-xl border border-border-hairline bg-white shadow-sm">
+      </nav>
+      <section id="tour-step" aria-label={step.label} className="overflow-hidden rounded-xl border border-border-hairline bg-white shadow-sm">
         <div className="flex flex-wrap justify-between gap-2 border-b border-border-hairline bg-surface-secondary px-6 py-3 text-xs text-text-secondary"><span>Sievance / Demo workspace / UP-01</span><span>Synthetic data · read-only preview</span></div>
         <div className="grid lg:grid-cols-[minmax(0,1fr)_244px]">
           <div className="min-w-0 p-4 sm:p-7"><h3 className="text-2xl font-medium">{step.title}</h3><p className="mt-3 max-w-2xl text-sm leading-6 text-text-secondary">{step.description}</p>

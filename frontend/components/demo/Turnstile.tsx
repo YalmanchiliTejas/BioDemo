@@ -40,7 +40,7 @@ export const Turnstile = forwardRef<TurnstileHandle, { onToken: (token: string) 
       load().then(() => {
         if (cancelled || !box.current || !window.turnstile) return;
         id.current = window.turnstile.render(box.current, {
-          sitekey: TURNSTILE_SITE_KEY, appearance: 'interaction-only', action: 'demo-start',
+          sitekey: TURNSTILE_SITE_KEY, appearance: 'interaction-only', size: box.current.clientWidth < 300 ? 'compact' : 'flexible', action: 'demo-start',
           callback: (token: string) => callbacks.current.onToken(token),
           'expired-callback': () => callbacks.current.onToken(''),
           'error-callback': () => { callbacks.current.onToken(''); callbacks.current.onError?.('The bot check failed. Reload the page and try again.'); },

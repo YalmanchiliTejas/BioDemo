@@ -116,4 +116,13 @@ export const surfaceId = (icp: Icp) => `overview-${icp}`;
 export function overviewMessages(icp: Icp, demo: boolean, model: OverviewModel) {
   return [{ version: '1.0' as const, createSurface: { surfaceId: surfaceId(icp), catalogId: OVERVIEW_CATALOG, components: overviewComponents(icp, demo), dataModel: model } }];
 }
-export const dataMessage = (icp: Icp, model: OverviewModel) => ({ version: '1.0' as const, updateDataModel: { surfaceId: surfaceId(icp), path: '/', value: model } });
+
+/** Card bindings subscribe to these concrete data paths. Preserve the surface between API responses. */
+export function dataMessages(icp: Icp, model: OverviewModel) {
+  return Object.entries(model).flatMap(([key, summary]) => typeof summary === 'string'
+    ? [{ version: '1.0' as const, updateDataModel: { surfaceId: surfaceId(icp), path: `/${key}`, value: summary } }]
+    : ['value', 'status', 'tone'].map(field => ({
+      version: '1.0' as const,
+      updateDataModel: { surfaceId: surfaceId(icp), path: `/${key}/${field}`, value: summary[field as keyof Summary] ?? '' },
+    })));
+}

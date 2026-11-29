@@ -178,7 +178,7 @@ function Surface({ siteId }: { siteId: string }) {
       <button type="button" className="shrink-0 text-brand-teal underline" onClick={() => setNotice('')}>Dismiss</button></div>}
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0 space-y-5">
-        <DataInView datasets={datasets} error={loadError} onRetry={() => setAttempt(n => n + 1)} selection={selection} onChange={setSelection} profiles={profiles} notice={dataNotice} />
+        <div id="workbench-data" className="scroll-mt-4"><DataInView datasets={datasets} error={loadError} onRetry={() => setAttempt(n => n + 1)} selection={selection} onChange={setSelection} profiles={profiles} notice={dataNotice} /></div>
         <Picture picture={picture} busy={busy} error={pictureError} onRetry={() => setRetry(n => n + 1)} selection={selection} datasets={datasets ?? []} emptyReason={waiting} />
         <Findings picture={pictureError ? null : picture} unavailable={pictureError ? 'Findings appear once the picture can be calculated.' : waiting} work={work} />
       </div>
@@ -200,8 +200,8 @@ function PlanTitle({ title, onRename }: { title: string; onRename: (title: strin
   if (editing) return <form className="min-w-0 flex-1" onSubmit={e => { e.preventDefault(); void save(); }}>
     <input aria-label="Name of this work" autoFocus maxLength={160} value={text} onChange={e => setText(e.target.value)} onBlur={() => void save()} onKeyDown={e => { if (e.key === 'Escape') setEditing(false); }}
       className="w-full max-w-xl rounded-control border border-border-strong bg-surface px-2 py-1 text-[20px] font-semibold text-text-primary" /></form>;
-  return <><button type="button" title="Rename" aria-label={`${title}. Rename`} onClick={() => { setText(title); setEditing(true); }} className="group inline-flex min-w-0 items-center gap-2 break-words text-left hover:text-brand-teal-dark">
-    <span className="min-w-0">{title}</span><Pencil size={14} aria-hidden className="shrink-0 text-text-tertiary opacity-60 group-hover:opacity-100" /></button>
+  return <><button type="button" title="Rename" aria-label={`${title}. Rename`} onClick={() => { setText(title); setEditing(true); }} className="group inline-flex min-w-0 items-center gap-2 break-words rounded-control border border-dashed border-border-strong px-2 py-0.5 text-left hover:border-brand-teal hover:text-brand-teal-dark">
+    <span className="min-w-0">{title}</span><Pencil size={14} aria-hidden className="shrink-0 text-text-secondary group-hover:text-brand-teal" /></button>
     {error && <span role="alert" className="text-xs font-normal text-status-warning">Not renamed. {error}</span>}</>;
 }
 

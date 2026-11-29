@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { LoadingSkeleton } from '@/components/shell/WorkspaceStates';
 import { Button, Pill, type Tone } from '@/components/ui';
 import { assistantMemory, BASIS_LABEL, consolidateMemory, formatDate, NOTE_KIND_LABEL, proposeSiteRule, setNoteStatus,
   type AssistantMemory, type MemoryNote } from '@/lib/memory-api';
@@ -35,11 +36,11 @@ export function AssistantMemoryPanel() {
         <p className="mt-1 max-w-2xl text-[12.5px] text-text-secondary">Notes the assistant kept from your conversations: lessons, decisions, your preferences and open threads.
           Each rests on records it read, or on something you said. Records stay the source of truth: when a record changes, its notes are marked stale until checked again.</p>
       </div>
-      <Button size="sm" disabled={busy} onClick={() => void act(consolidateMemory, 'Memory tidied: stale notes marked, duplicates merged, pages rebuilt.')}>Tidy now</Button>
+      <Button size="sm" disabled={busy || !data} onClick={() => void act(consolidateMemory, 'Memory tidied: stale notes marked, duplicates merged, pages rebuilt.')}>Tidy now</Button>
     </div>
     {error && <div role="alert" className="workspace-alert mx-4 mt-3">{error}</div>}
     {done && <p role="status" className="mx-4 mt-3 text-[12.5px] text-brand-teal">{done}</p>}
-    {!data && !error && <p role="status" className="px-4 py-3 text-[13px] text-text-tertiary">Loading…</p>}
+    {!data && !error && <LoadingSkeleton label="Loading your assistant memory" className="m-4" />}
     {data && <p className="px-4 pt-2 text-[11.5px] text-text-tertiary">
       {data.last_consolidated_at ? `Last tidied ${formatDate(data.last_consolidated_at)}` : 'Not tidied yet'}
       {' · '}{data.semantic_search ? 'Searched by meaning and by words' : 'Searched by words (meaning search unavailable)'}</p>}

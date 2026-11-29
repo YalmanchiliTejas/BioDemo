@@ -1,9 +1,9 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import Link from 'next/link';
 import { ArrowDown, ArrowRight, ClipboardCheck, FlaskConical, Gauge, Loader2, Workflow } from 'lucide-react';
-import { BrandMark } from '@/components/shell/BrandMark';
+import { PublicSiteHeader } from '@/components/shell/PublicSiteHeader';
+import { PublicSiteFooter } from '@/components/shell/PublicSiteFooter';
 import { Turnstile, TURNSTILE_SITE_KEY, type TurnstileHandle } from '@/components/demo/Turnstile';
 import { adoptLocalDemoTenant, DemoSignedInError, LANDING, selectOrganization, signInAvailable, signInForDemo, signOut } from '@/lib/auth';
 import { CONTACT_URL, startDemo, type Persona } from '@/lib/demo-api';
@@ -54,14 +54,9 @@ export default function DemoStartPage() {
     }
   }
 
-  return <main className="min-h-screen bg-canvas px-5 py-6 sm:px-10">
-    <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
-      <BrandMark href="/" />
-      <nav aria-label="Public navigation" className="flex items-center gap-4 text-sm">
-        <Link href="/case-studies/" className="text-text-secondary hover:text-brand-teal">Case studies</Link>
-        <Link href="/sign-in/" className="font-medium text-brand-teal hover:underline">Sign in</Link>
-      </nav>
-    </header>
+  return <>
+    <PublicSiteHeader />
+    <main className="min-h-[60vh] bg-canvas px-5 py-6 sm:px-10">
     <div className="mx-auto max-w-6xl pb-12 pt-10">
       <h1 className="text-3xl font-medium tracking-tight sm:text-5xl">Try Sievance</h1>
       <div className="mt-6 grid gap-4 md:grid-cols-2">
@@ -70,7 +65,13 @@ export default function DemoStartPage() {
           <h2 id="sandbox-heading" className="mt-2 font-display text-2xl font-medium">Interactive CDMO Sandbox</h2>
           <p className="mt-3 text-sm leading-6 text-text-secondary">Open the live CHO delivery workspace as a guest. Start with sample files, review real source-linked values and ask the assistant about a verified delivery.</p>
           <p id="sandbox-notice" className="mt-4 text-xs leading-5 text-text-secondary">{DEMO_NOTICE} Workspace access expires after 24 hours.</p>
-          <button type="button" aria-describedby="sandbox-notice" className="lp-btn lp-btn-primary mt-5 px-4 disabled:opacity-50"
+          {TURNSTILE_SITE_KEY && <div className="mt-4" id="sandbox-verification">
+            <p role="status" className="text-xs leading-5 text-text-secondary">{needsCaptcha
+              ? 'Complete the verification below to enable the sandbox.'
+              : 'Verification complete. You can open the sandbox.'}</p>
+            <Turnstile ref={turnstile} onToken={setCaptcha} onError={setError} />
+          </div>}
+          <button type="button" aria-describedby={TURNSTILE_SITE_KEY ? 'sandbox-notice sandbox-verification' : 'sandbox-notice'} className="lp-btn lp-btn-primary mt-5 px-4 disabled:cursor-not-allowed disabled:border disabled:border-border-strong disabled:bg-surface-secondary disabled:text-text-secondary"
             disabled={busy || needsCaptcha || !signInAvailable()} onClick={() => void start(SANDBOX)}>
             {busy && launch.target === SANDBOX_PATH
               ? <><Loader2 className="h-4 w-4 animate-spin" />Preparing workspace…</>
@@ -87,7 +88,6 @@ export default function DemoStartPage() {
         {capacity && CONTACT_URL && <> <a href={CONTACT_URL} className="font-medium text-brand-teal underline">Talk to us</a> and we’ll set one up for you.</>}
         {signedIn && <div className="mt-2"><button type="button" disabled={busy} onClick={async () => { await signOut().catch(() => undefined); await start(launch); }}
           className="font-medium text-brand-teal underline">Sign out and start the demo</button> <span className="text-text-secondary">or open this page in a private window.</span></div>}</div>}
-      <Turnstile ref={turnstile} onToken={setCaptcha} onError={setError} />
       {!signInAvailable() && <p className="mt-5 text-sm text-text-secondary">Demo workspaces aren’t available on this deployment.</p>}
 
       <details className="mt-5 rounded-xl border border-border-hairline bg-surface px-5 py-4">
@@ -117,5 +117,7 @@ export default function DemoStartPage() {
       </details>
       <div className="mt-12 border-t border-border-hairline pt-10"><PlatformTour /></div>
     </div>
-  </main>;
+    </main>
+    <PublicSiteFooter />
+  </>;
 }

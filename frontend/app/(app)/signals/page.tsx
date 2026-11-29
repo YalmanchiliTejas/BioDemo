@@ -3,7 +3,10 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { AlertTriangle, ArrowLeft, ArrowUpRight, Check, FolderOpen, MessageSquare, X } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, Check, FolderOpen, MessageSquare, X } from 'lucide-react';
+import { displayLabel } from '@/lib/display-labels';
+import { WorkspacePageHeader } from '@/components/shell/WorkspacePageHeader';
+import { EmptyState, LoadingSkeleton } from '@/components/shell/WorkspaceStates';
 import { Button, Callout, Pill, table } from '@/components/ui';
 import { useOptionalCompanion } from '@/lib/companion-context';
 import { SignalEvidence } from '@/components/trends/SignalEvidence';
@@ -32,30 +35,30 @@ function SignalList() {
     return () => { alive = false; };
   }, [status, minSeverity]);
   const sorted = [...(signals ?? [])].sort((a, b) => SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity] || (b.last_at ?? '').localeCompare(a.last_at ?? ''));
-  return <div className="mx-auto max-w-[1100px] px-4 py-6 sm:px-6">
-    <h1 className="text-2xl font-medium text-ink">Signals</h1>
-    <p className="mt-1 max-w-2xl text-sm text-text-secondary">Possible deviations detected from your data. A signal is not a deviation: you decide whether to open a case. The assistant triages serious signals automatically and proposes next steps.</p>
+  return <div className="workspace-page">
+    <WorkspacePageHeader title="Signals" description="Review possible deviations detected in your data. You decide whether to open a case. The assistant triages serious signals and proposes next steps." />
     <div className="mt-5 flex flex-wrap items-center gap-3 text-sm">
       <label className="flex items-center gap-2">Status
         <select value={status} onChange={e => setStatus(e.target.value)} className="h-9 rounded border border-border-hairline bg-surface px-2">
-          {['open', 'acknowledged', 'case_opened', 'dismissed', 'all'].map(s => <option key={s} value={s}>{s === 'all' ? 'all' : STATUS_LABEL[s as SignalStatus]}</option>)}</select></label>
+          {['open', 'acknowledged', 'case_opened', 'dismissed', 'all'].map(s => <option key={s} value={s}>{displayLabel(s)}</option>)}</select></label>
       <label className="flex items-center gap-2">Severity
         <select value={minSeverity} onChange={e => setMinSeverity(e.target.value)} className="h-9 rounded border border-border-hairline bg-surface px-2">
-          <option value="">any</option><option value="action">action or critical</option><option value="critical">critical only</option></select></label>
+          <option value="">Any</option><option value="action">Action or Critical</option><option value="critical">Critical Only</option></select></label>
     </div>
     {error && <Callout tone="warning" className="mt-4" title="Signals unavailable">{error}</Callout>}
-    {!signals && !error && <p role="status" className="mt-6 text-sm text-text-tertiary">Loading signals…</p>}
-    {signals && !sorted.length && <p className="mt-6 text-sm text-text-tertiary">No {status === 'all' ? '' : STATUS_LABEL[status as SignalStatus] + ' '}signals.</p>}
+    {!signals && !error && <LoadingSkeleton label="Loading signals" className="mt-5" />}
+    {signals && !sorted.length && <div className="mt-5"><EmptyState icon={AlertTriangle} title="No signals match these filters" description="Change the status or severity to see other signals."
+      action={<button type="button" className="chrome-button" onClick={() => { setStatus('all'); setMinSeverity(''); }}>Clear filters</button>} /></div>}
     {!!sorted.length && <div className={`mt-4 ${table.wrap}`}><table className={table.root}>
       <thead><tr>{['Severity', 'What fired', 'Subject', 'Last seen', 'Status', 'Assistant'].map(h => <th key={h} className={table.th}>{h}</th>)}</tr></thead>
       <tbody>{sorted.map(s => <tr key={s.signal_id} className={table.tr}>
         <td className={table.td}><Pill tone={SEVERITY_TONE[s.severity]} dot>{s.severity}</Pill></td>
         <td className={table.td}><Link href={`/signals/?id=${encodeURIComponent(s.signal_id)}`} className="font-medium text-ink hover:text-brand-teal">{s.rule}</Link>
-          <span className="block text-[12px] text-text-tertiary">{KIND_LABEL[s.kind] ?? s.kind}{(s.occurrences ?? 1) > 1 ? ` · ${s.occurrences} times` : ''}</span></td>
-        <td className={table.td}>{s.subject ? `${s.subject.kind} ${s.subject.id}` : '—'}<span className="block text-[12px] text-text-tertiary">{s.site_id}</span></td>
+          <span className="block text-[12px] text-text-tertiary">{KIND_LABEL[s.kind] ?? displayLabel(s.kind)}{(s.occurrences ?? 1) > 1 ? ` · ${s.occurrences} times` : ''}</span></td>
+        <td className={table.td}>{s.subject ? `${displayLabel(s.subject.kind)} ${s.subject.id}` : '—'}<span className="block text-[12px] text-text-tertiary">{s.site_id}</span></td>
         <td className={table.td}>{when(s.last_at ?? s.first_at)}</td>
         <td className={table.td}>{STATUS_LABEL[s.status]}</td>
-        <td className={table.td}>{s.triage ? TRIAGE_LABEL[s.triage.status] ?? s.triage.status : '—'}</td>
+        <td className={table.td}>{s.triage ? TRIAGE_LABEL[s.triage.status] ?? displayLabel(s.triage.status) : '—'}</td>
       </tr>)}</tbody></table></div>}
   </div>;
 }
@@ -78,21 +81,18 @@ function SignalDetail({ id }: { id: string }) {
     setBusy(true); setError('');
     try { setSignal(await fn()); setDismissing(false); } catch (e) { setError(String((e as Error).message ?? e)); } finally { setBusy(false); }
   }
-  if (!signal) return <p role="status" className="p-8 text-sm text-text-tertiary">{error || 'Opening signal…'}</p>;
+  if (!signal) return error ? <Callout tone="critical" title="Signal unavailable">{error}</Callout> : <LoadingSkeleton label="Opening signal" />;
   const limit = limitText(signal);
   const closed = signal.status === 'case_opened' || signal.status === 'dismissed';
-  return <div className="mx-auto max-w-[1100px] px-4 py-6 sm:px-6">
-    <Link href="/signals/" className="inline-flex items-center gap-1.5 text-xs text-text-tertiary hover:text-ink"><ArrowLeft size={13} />All signals</Link>
-    <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
-      <div><div className="flex flex-wrap items-center gap-2"><Pill tone={SEVERITY_TONE[signal.severity]} dot>{signal.severity}</Pill><span className="text-xs text-text-tertiary">{KIND_LABEL[signal.kind] ?? signal.kind} · {signal.signal_id} · {STATUS_LABEL[signal.status]}</span></div>
-        <h1 className="mt-2 text-xl font-medium text-ink">{signal.rule}</h1>
-        <p className="mt-1 text-sm text-text-secondary">{signal.subject ? `${signal.subject.kind} ${signal.subject.id} · ` : ''}site {signal.site_id} · first {when(signal.first_at)}{(signal.occurrences ?? 1) > 1 ? ` · seen ${signal.occurrences} times, last ${when(signal.last_at)}` : ''}</p></div>
-      {!closed && <div className="flex flex-wrap gap-2">
+  return <div className="workspace-page">
+    <WorkspacePageHeader title={signal.rule} trail={['Signal detail']} status={<Pill tone={SEVERITY_TONE[signal.severity]} dot>{displayLabel(signal.severity)}</Pill>}
+      description={`${signal.subject ? `${displayLabel(signal.subject.kind)} ${signal.subject.id} · ` : ''}Site ${signal.site_id} · First seen ${when(signal.first_at)}`}
+      actions={!closed && <div className="flex flex-wrap gap-2">
         {signal.status === 'open' && <Button size="sm" disabled={busy} onClick={() => act(() => acknowledgeSignal(id))}><Check size={14} />Acknowledge</Button>}
         <Link href={`/quality/?signal=${encodeURIComponent(signal.signal_id)}`} className="inline-flex items-center gap-2 rounded bg-brand-teal px-3 py-2 text-sm text-white"><FolderOpen size={14} />Open deviation case</Link>
         <Button size="sm" variant="ghost" disabled={busy} onClick={() => setDismissing(true)}><X size={14} />Dismiss</Button>
-      </div>}
-    </div>
+      </div>} />
+    <p className="mb-3 text-xs text-text-secondary">{KIND_LABEL[signal.kind] ?? displayLabel(signal.kind)} · {STATUS_LABEL[signal.status]}{(signal.occurrences ?? 1) > 1 ? ` · Seen ${signal.occurrences} times, last ${when(signal.last_at)}` : ''}</p>
     {error && <Callout tone="critical" className="mt-4">{error}</Callout>}
     {signal.status === 'dismissed' && <Callout tone="neutral" className="mt-4" title="Dismissed">{signal.dismiss_reason}</Callout>}
     {signal.status === 'case_opened' && signal.case_id && <Callout tone="success" className="mt-4" title={`Deviation case ${signal.case_id} opened`}><Link className="underline" href={`/quality/?case=${encodeURIComponent(signal.case_id)}`}>Continue this case in Quality</Link></Callout>}
@@ -131,7 +131,7 @@ function SignalDetail({ id }: { id: string }) {
             {signal.triage.conversation_id && <Link href={`/home/?conversation=${encodeURIComponent(signal.triage.conversation_id)}`} className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-brand-teal">Open the triage<ArrowUpRight size={14} /></Link>}
           </>}
           {companion && <Button size="sm" className="mt-3 w-full" onClick={() => companion.show({ kind: 'text', label: `Signal ${signal.signal_id}`, page_path: '/signals', captured_at: new Date().toISOString(),
-            content: `deviation_signal ${signal.signal_id}: ${signal.rule}${signal.subject ? ` · ${signal.subject.kind} ${signal.subject.id}` : ''} · site ${signal.site_id}` })}>Ask the assistant about this</Button>}
+            content: `deviation_signal ${signal.signal_id}: ${signal.rule}${signal.subject ? ` · ${displayLabel(signal.subject.kind)} ${signal.subject.id}` : ''} · site ${signal.site_id}` })}>Ask the assistant about this</Button>}
         </div>
         <div className="rounded-card border border-border-hairline bg-surface p-4 text-sm">
           <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-text-tertiary"><AlertTriangle size={13} />Alerts</p>
@@ -149,5 +149,5 @@ function Signals() {
 }
 
 export default function SignalsPage() {
-  return <Suspense fallback={<p className="p-8 text-sm text-text-tertiary">Opening…</p>}><Signals /></Suspense>;
+  return <Suspense fallback={<LoadingSkeleton label="Opening signals" />}><Signals /></Suspense>;
 }

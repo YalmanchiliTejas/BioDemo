@@ -36,7 +36,7 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    id: 'settings', label: 'Settings', items: [
+    id: 'settings', label: 'Settings', folded: true, items: [
       { label: 'Data connections', href: '/sources', icon: Database, guide: 'connections', description: 'Connect source systems and manage collection', keywords: 'sources connectors deltav pi veeva labware sap' },
       { label: 'Organization & team', href: '/settings/organization', icon: Building2, guide: 'organization', description: 'Members, roles and site access', keywords: 'members roles access admin' },
       { label: 'Alerts', href: '/settings/alerts', icon: Bell, description: 'Who hears about deviation signals, and where', keywords: 'alerts notifications slack teams email deviation signals routing' },

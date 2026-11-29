@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { LoadingSkeleton } from '@/components/shell/WorkspaceStates';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowRight, Check, CircleCheck, CircleDashed, ClipboardCheck, FolderKanban, Loader2, MessageCircleQuestion, MessageSquare, MessageSquareReply, PackageCheck, PackageSearch, Radar, RotateCw, ShieldCheck, type LucideIcon } from 'lucide-react';
 import { QuestionCard } from '@/components/process/QuestionCard';
@@ -60,7 +61,7 @@ export function Worklist({ siteId, onState, retryElsewhere }: { siteId: string; 
   if (!data) return <section className="worklist" aria-label="Your work" data-testid="worklist" aria-busy={!error}>
     {error ? <p role="alert" className="text-xs text-status-warning">The list of what needs you could not be read. {error}{' '}
       {!retryElsewhere && <button type="button" className="text-brand-teal underline" onClick={() => void load()}>Try again</button>}</p>
-      : <p role="status" tabIndex={-1} data-guide="overview-worklist-loading" className="text-sm text-text-secondary">Checking what needs you…</p>}
+      : <div tabIndex={-1} data-guide="overview-worklist-loading"><LoadingSkeleton label="Checking what needs you" compact /></div>}
   </section>;
 
   const rest = [data.counts.in_progress && `${data.counts.in_progress} in progress`, data.counts.done && `${data.counts.done} done in the last week`].filter(Boolean).join(' · ');

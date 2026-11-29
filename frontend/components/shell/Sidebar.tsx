@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { ChevronRight, Ellipsis, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
+import { ChevronRight, Ellipsis, PanelLeftClose, PanelLeftOpen, Settings, X } from 'lucide-react';
 import { useWorkspace } from '@/lib/workspace-context';
 import { navFor, locate, type NavItem } from '@/lib/navigation';
 import { useView } from '@/lib/use-view';
@@ -19,10 +19,9 @@ export function Sidebar() {
   const active = locate(path)?.item.href;
   const { icp } = useView(demo?.persona);
   const groups = navFor(icp, !!demo);
-  // More starts closed and opens by itself when the page a person is on lives inside it.
-  const [moreOpen, setMoreOpen] = useState(false);
-  const inMore = groups.some(group => group.folded && group.items.some(item => item.href === active));
-  useEffect(() => { if (inMore) setMoreOpen(true); }, [inMore, active]);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const activeGroup = groups.find(group => group.folded && group.items.some(item => item.href === active))?.id;
+  useEffect(() => { if (activeGroup) setOpenGroups(groups => ({ ...groups, [activeGroup]: true })); }, [activeGroup, active]);
   const link = (item: NavItem) => <Link key={item.href} href={`${item.href}/`} data-guide={item.guide} title={collapsed ? item.label : undefined} aria-current={active === item.href ? 'page' : undefined}><item.icon size={16} strokeWidth={1.75} /><span>{item.label}</span></Link>;
   useEffect(() => { setMobileOpen(false); }, [path, setMobileOpen]);
   useEffect(() => {
@@ -47,11 +46,18 @@ export function Sidebar() {
       <div className="sidebar-brand"><BrandMark href={LANDING} label={!collapsed || mobileOpen} /><button type="button" className="chrome-icon mobile-only" aria-label="Close navigation" onClick={dismiss}><X size={18} /></button></div>
       <nav aria-label="Primary" className="sidebar-nav">
         {groups.map(group => group.folded
-          ? <details className="sidebar-group sidebar-more" key={group.id} open={moreOpen} onToggle={e => setMoreOpen(e.currentTarget.open)}>
-            <summary title={collapsed ? group.label : undefined}><Ellipsis size={16} strokeWidth={1.75} /><span>{group.label}</span><ChevronRight size={14} className="sidebar-more-chevron" aria-hidden /></summary>
+          ? <details className={`sidebar-group sidebar-more ${group.id === 'settings' ? 'sidebar-group-end' : ''}`} key={group.id}
+            open={openGroups[group.id]} onToggle={event => {
+              const open = event.currentTarget.open;
+              setOpenGroups(previous => previous[group.id] === open ? previous : { ...previous, [group.id]: open });
+            }}>
+            <summary aria-label={group.label} title={collapsed ? group.label : undefined}>
+              {group.id === 'settings' ? <Settings size={16} strokeWidth={1.75} aria-hidden /> : <Ellipsis size={16} strokeWidth={1.75} aria-hidden />}
+              <span>{group.label}</span><ChevronRight size={14} className="sidebar-more-chevron" aria-hidden />
+            </summary>
             <div className="sidebar-more-items">{group.items.map(link)}</div>
           </details>
-          : <div className={`sidebar-group ${group.id === 'settings' ? 'sidebar-group-end' : ''}`} key={group.id}>
+          : <div className="sidebar-group" key={group.id}>
             <h2>{group.label}</h2>
             {group.items.map(link)}
           </div>)}

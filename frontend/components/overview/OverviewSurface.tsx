@@ -5,7 +5,7 @@ import { A2uiSurface, createComponentImplementation, type ReactCatalogComponent 
 import { Catalog, MessageProcessor, type SurfaceModel } from '@a2ui/web_core';
 import { CommonSchemas } from '@a2ui/web_core/v1_0';
 import { z } from 'zod';
-import { DESTINATIONS, ICONS, OVERVIEW_CATALOG, dataMessage, overviewComponents, overviewMessages, surfaceId, type Icp, type OverviewModel } from '@/lib/overview-views';
+import { DESTINATIONS, ICONS, OVERVIEW_CATALOG, dataMessages, overviewComponents, overviewMessages, surfaceId, type Icp, type OverviewModel } from '@/lib/overview-views';
 import { NativeOverview, OverviewPageView, SummaryCardView, SummaryGroupView } from './SummaryViews';
 
 // The catalog is the whole vocabulary a view has: three registered components, a fixed icon set and a fixed list of
@@ -58,7 +58,7 @@ export default function OverviewSurface({ icp, demo, model }: { icp: Icp; demo: 
     return () => { processor.current = null; created.dispose(); };
   }, [icp, demo]);
   useEffect(() => {
-    try { processor.current?.processMessages([dataMessage(icp, model)]); } catch (error) { console.warn('A2UI overview: showing the plain view', error); setFailed(true); }
+    try { processor.current?.processMessages(dataMessages(icp, model)); } catch (error) { console.warn('A2UI overview: showing the plain view', error); setFailed(true); }
   }, [icp, model, surface]);
 
   if (failed || !surface) return <NativeOverview components={overviewComponents(icp, demo)} model={model} />;

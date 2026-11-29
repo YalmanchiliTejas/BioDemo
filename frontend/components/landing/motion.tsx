@@ -51,14 +51,14 @@ export function useScrollFrame(ref: RefObject<HTMLElement>, onFrame: (p: number)
   }, [ref, pinned, enabled]);
 }
 
-/** Fades and lifts children into place once, the first time they enter the viewport. */
+/** Applies a one-shot accent on entry. Text and figures are visible from the first paint. */
 export function Reveal({ children, className, delay = 0, as: Tag = 'div' }: { children: ReactNode; className?: string; delay?: number; as?: 'div' | 'li' | 'section' }) {
   const ref = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(false);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const io = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { setShown(true); io.disconnect(); } }, { rootMargin: '0px 0px -12% 0px' });
+    const io = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { setShown(true); io.disconnect(); } }, { threshold: 0.1 });
     io.observe(el);
     return () => io.disconnect();
   }, []);
@@ -66,46 +66,5 @@ export function Reveal({ children, className, delay = 0, as: Tag = 'div' }: { ch
     <Tag ref={ref as never} data-shown={shown || undefined} className={cn('lp-reveal', className)} style={{ '--d': `${delay}ms` } as CSSProperties}>
       {children}
     </Tag>
-  );
-}
-
-/** Returns true once the element has entered the viewport. */
-export function useInView<T extends HTMLElement>(margin = '0px 0px -15% 0px') {
-  const ref = useRef<T>(null);
-  const [seen, setSeen] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { setSeen(true); io.disconnect(); } }, { rootMargin: margin });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [margin]);
-  return [ref, seen] as const;
-}
-
-/** Counts up to a recorded figure once visible. The final text is always the exact value. */
-export function CountUp({ value, from = 0, decimals = 0, suffix = '', duration = 1400 }: { value: number; from?: number; decimals?: number; suffix?: string; duration?: number }) {
-  const [ref, seen] = useInView<HTMLSpanElement>();
-  const reduced = useReducedMotion();
-  const [shown, setShown] = useState(from);
-  useEffect(() => {
-    if (!seen) return;
-    if (reduced) { setShown(value); return; }
-    let raf = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const t = clamp((now - start) / duration);
-      setShown(from + (value - from) * (1 - Math.pow(1 - t, 3)));
-      if (t < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [seen, reduced, value, from, duration]);
-  const text = shown.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-  return (
-    <span ref={ref} className="tabular-nums">
-      <span aria-hidden>{text}{suffix}</span>
-      <span className="sr-only">{value.toLocaleString('en-US', { minimumFractionDigits: decimals })}{suffix}</span>
-    </span>
   );
 }

@@ -16,7 +16,7 @@ export function LyoModelMath() {
     sections.current?.querySelectorAll('details').forEach(section => { section.open = open; });
   }
 
-  return <section id="model-math" aria-labelledby="math-heading" className="mt-14 scroll-mt-6">
+  return <section id="model-math" aria-labelledby="math-heading" className="mt-14 scroll-mt-48 sm:scroll-mt-36">
     <p className={eyebrow}>Inside the mechanistic model</p>
     <h2 id="math-heading" className="mt-3 font-display text-3xl font-medium tracking-tight">Heat in. Ice out. Every population counts.</h2>
     <p className="mt-3 max-w-2xl text-sm leading-6 text-text-secondary">Each vial population has its own temperature and remaining ice. They share a prescribed chamber pressure. This is a transient, lumped model of primary drying.</p>

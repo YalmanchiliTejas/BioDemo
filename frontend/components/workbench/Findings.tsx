@@ -164,8 +164,9 @@ function Lookup<T>({ title, hint, label, placeholder, button, run, children }: {
   return <section aria-label={title} className={card}>
     <h4 className={heading}>{title}</h4><p className="text-text-tertiary">{hint}</p>
     <form onSubmit={submit} className="mt-2 flex flex-wrap items-end gap-2"><label className="min-w-0 flex-1 basis-48 text-text-secondary"><span className="sr-only">{label}</span>
-      <input aria-label={label} className={`${field} !mt-0`} value={value} maxLength={500} placeholder={placeholder} onChange={e => setValue(e.target.value)} /></label>
+      <input aria-label={label} className={`${field} !mt-0`} value={value} maxLength={500} placeholder={placeholder} onChange={e => setValue(e.target.value)} aria-describedby={`${button.toLowerCase()}-requirement`} /></label>
       <button type="submit" className={workButton} disabled={busy || !value.trim()}>{busy && <Loader2 size={13} className="animate-spin" />}{busy ? 'Looking…' : button}</button></form>
+    <p id={`${button.toLowerCase()}-requirement`} className="mt-2 text-xs text-text-secondary">Enter {label.toLowerCase().match(/^[aeiou]/) ? 'an' : 'a'} {label.toLowerCase()} to enable {button}.</p>
     {error && <p role="alert" className="mt-2 text-status-warning">{error}</p>}
     {result && <div className="mt-3">{children(result.data, result.value)}</div>}
   </section>;

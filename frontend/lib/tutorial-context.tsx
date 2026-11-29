@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { useWorkspaceOverlay } from './workspace-overlays';
 import { useWorkspace } from './workspace-context';
 
 export const GUIDE_TOPICS = [
@@ -30,11 +31,11 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
   const { user, organization, mode, loadingAccount } = useWorkspace();
   const key = `sievance.guide.v2:${user?.id ?? mode}:${organization?.id ?? 'local'}`;
   const [stored, setStored] = useState<{ key: string; progress: Progress } | null>(null);
-  const [opened, setOpened] = useState(false);
+  const { active, setActive } = useWorkspaceOverlay();
   const [topic, setTopic] = useState<GuideTopic | null>(null);
-  const close = useCallback(() => setOpened(false), []);
+  const close = useCallback(() => setActive(value => value === 'guide' ? null : value), [setActive]);
   useEffect(() => {
-    setOpened(false); setTopic(null);
+    close(); setTopic(null);
     if (loadingAccount) return;
     let progress = emptyProgress;
     try {
@@ -45,7 +46,7 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
       };
     } catch { /* Optional guidance. */ }
     setStored({ key, progress });
-  }, [key, loadingAccount]);
+  }, [key, loadingAccount, close]);
   const ready = !loadingAccount && stored?.key === key;
   const progress = ready ? stored.progress : emptyProgress;
   const saveProgress = (next: Progress) => {
@@ -53,9 +54,9 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
     try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* Keep progress for this session. */ }
   };
   return <Context.Provider value={{
-    opened, topic, seen: progress.seen,
+    opened: active === 'guide', topic, seen: progress.seen,
     showOverviewIntro: ready && !progress.overviewDismissed && !progress.seen.includes('dashboard'),
-    open: id => { setTopic(id ?? null); setOpened(true); },
+    open: id => { setTopic(id ?? null); setActive('guide'); },
     close,
     markSeen: id => saveProgress({ ...progress, seen: Array.from(new Set([...progress.seen, id])) }),
     dismissOverviewIntro: () => saveProgress({ ...progress, overviewDismissed: true }),

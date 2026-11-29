@@ -1,7 +1,10 @@
 'use client';
 
+import Link from 'next/link';
+
 import { useEffect, useMemo, useState } from 'react';
 import { Download, Save, Trash2 } from 'lucide-react';
+import { EmptyState, LoadingSkeleton } from '@/components/shell/WorkspaceStates';
 import { WorkspacePageHeader } from '@/components/shell/WorkspacePageHeader';
 import { Button, Callout, Segmented, table } from '@/components/ui';
 import { cn } from '@/lib/cn';
@@ -93,8 +96,8 @@ function ValuesExport() {
   }, [key, nothing]);
 
   if (error) return <Callout tone="critical" title="Export is unavailable">{error}</Callout>;
-  if (!catalogue) return <p role="status" className="py-10 text-center text-sm text-text-secondary">Loading what can be exported…</p>;
-  if (!catalogue.parameters.length) return <Callout tone="info" title="Nothing to export yet">Batch values appear here once a delivery has values accepted against their source.</Callout>;
+  if (!catalogue) return <LoadingSkeleton label="Loading export options" />;
+  if (!catalogue.parameters.length) return <EmptyState icon={Download} title="Nothing to export yet" description="Batch values appear here once a delivery has values accepted against their source." action={<Link href="/cmo/" className="chrome-button primary">Go to deliveries</Link>} />;
 
   const parameters = choice.parameters ?? catalogue.parameters.map(p => p.id);
   const columns = choice.columns ?? available;
@@ -234,10 +237,11 @@ function SignalsExport() {
     <section className="rounded-2xl border border-border-hairline bg-white" data-testid="export-signals">
       <div className="flex flex-wrap items-center gap-3 border-b border-border-hairline px-6 py-3">
         <div><h2 className="text-[15px] font-medium text-ink">What the file will contain</h2>
-          <p className="text-xs text-text-tertiary">{signals ? `${rows.length.toLocaleString()} signals × ${SIGNAL_COLUMNS.length} columns. The first ${Math.min(8, rows.length)} are shown.` : 'Loading…'}</p></div>
+          <p className="text-xs text-text-tertiary">{signals ? `${rows.length.toLocaleString()} signals × ${SIGNAL_COLUMNS.length} columns. The first ${Math.min(8, rows.length)} are shown.` : ''}</p></div>
         <Button variant="primary" className="ml-auto" disabled={!rows.length} onClick={run}><Download size={15} />Download {format.toUpperCase()}</Button>
       </div>
-      {signals && !rows.length && <p className="px-6 py-6 text-sm text-text-secondary">No signals match these filters.</p>}
+      {!signals && !error && <LoadingSkeleton label="Loading signals to export" className="m-4" />}
+      {signals && !rows.length && <div className="p-4"><EmptyState title="No signals match these filters" description="Try a different status or severity." /></div>}
       {rows.length > 0 && <div className={table.wrap}><table className={table.root}>
         <thead><tr>{SIGNAL_COLUMNS.map(([c]) => <th key={c} className={table.th}>{columnLabel(c)}</th>)}</tr></thead>
         <tbody>{rows.slice(0, 8).map((row, i) => <tr key={i} className={table.tr}>{SIGNAL_COLUMNS.map(([c]) => <td key={c} className={cn(table.td, 'max-w-[240px] truncate whitespace-nowrap')} title={String(row[c] ?? '')}>{row[c] == null ? '' : String(row[c])}</td>)}</tr>)}</tbody>

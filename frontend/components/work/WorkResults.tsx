@@ -2,17 +2,20 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowDownToLine, ArrowUpRight, Check, Circle, FileText, MessageSquare, RefreshCw, TriangleAlert } from 'lucide-react';
+import { WorkspacePageHeader } from '@/components/shell/WorkspacePageHeader';
+import { EmptyState, LoadingSkeleton } from '@/components/shell/WorkspaceStates';
 import { Button, Card, Pill } from '@/components/ui';
 import { useCompanion } from '@/lib/companion-context';
 import { useWorkspace } from '@/lib/workspace-context';
 import { processRequest } from '@/lib/process-api';
 import { cached, remember } from '@/lib/cache';
 import { cn } from '@/lib/cn';
+import { displayLabel } from '@/lib/display-labels';
 import { exportTable, projectThread, workView, WORK_KINDS, type SavedThread, type WorkKind, type WorkResult, type WorkView } from '@/lib/work-results';
 
 export function WorkResults() {
   const { user, organization } = useWorkspace();
-  if (!user || !organization) return <p role="status" className="p-6 text-sm">Loading your workspace access…</p>;
+  if (!user || !organization) return <LoadingSkeleton label="Loading your workspace access" />;
   // Remount on identity/scope changes: account results never survive an organization switch.
   return <Results key={`${user?.id}:${organization?.id}`} />;
 }
@@ -21,6 +24,7 @@ function Results() {
   // Revisits render the last projection at once; the effect below still rereads every thread.
   const [results, setResults] = useState<WorkResult[]>(() => cached<WorkResult[]>('work-results') ?? []);
   const [loading, setLoading] = useState(() => !cached('work-results')), [error, setError] = useState(''), [attempt, setAttempt] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
   const [kind, setKind] = useState<WorkKind>('holds'), [selected, setSelected] = useState(''), [query, setQuery] = useState('');
   const [source, setSource] = useState<{ name: string; line: number } | null>(null);
   const [exported, setExported] = useState(false);
@@ -46,7 +50,7 @@ function Results() {
         if (picked && !hadCache) { setKind(picked.kind); setSelected(picked.id); }
         if (failed) setError('Some saved work could not be loaded. Refresh to try again.');
       } catch (e) { if (alive) setError(e instanceof Error ? e.message : 'Saved work could not be loaded.'); }
-      finally { if (alive) setLoading(false); }
+      finally { if (alive) { setLoading(false); setRefreshing(false); } }
     })();
     return () => { alive = false; };
   }, [attempt]);
@@ -77,10 +81,13 @@ function Results() {
     if (window.matchMedia('(max-width: 1279px)').matches) window.requestAnimationFrame(() => document.getElementById('work-source-panel')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   }
   return <div className="mx-auto max-w-[1440px] space-y-5" data-testid="work-results">
-    <header className="flex flex-wrap items-start justify-between gap-4">
-      <div><h1 className="text-3xl font-semibold tracking-tight">Saved work</h1><p className="mt-2 text-sm text-text-secondary">Everything you've worked through, with the records behind it.</p></div>
-      <div className="flex gap-2"><Button variant="subtle" onClick={() => setAttempt(a => a + 1)} disabled={loading} aria-label="Refresh saved work"><RefreshCw size={14} /></Button><Button variant="primary" onClick={() => companion.show()}><MessageSquare size={14} />Ask assistant</Button></div>
-    </header>
+    <WorkspacePageHeader title="Saved work" description="Results, tables and the source records behind them."
+      actions={<div className="group relative inline-flex">
+        <Button variant="subtle" onClick={() => { setRefreshing(true); setAttempt(a => a + 1); }} disabled={loading || refreshing} aria-label="Refresh saved work">
+          <RefreshCw size={16} aria-hidden="true" className={refreshing ? 'motion-safe:animate-spin' : undefined} />
+        </Button>
+        <span aria-hidden="true" className="pointer-events-none invisible absolute right-0 top-full z-10 mt-2 whitespace-nowrap rounded-control bg-ink px-2 py-1 text-xs text-white group-focus-within:visible group-hover:visible">Refresh saved work</span>
+      </div>} />
     <nav aria-label="Work type" className="flex gap-1 overflow-x-auto">
       {WORK_KINDS.map(k => <button key={k.id} type="button" aria-current={kind === k.id ? 'page' : undefined}
         onClick={() => { setKind(k.id); const first = results.find(r => r.kind === k.id);if (first) pick(first.id); }}
@@ -89,8 +96,10 @@ function Results() {
       </button>)}
     </nav>
     {error && <div role="alert" className="rounded-control border border-amber-200 bg-amber-50 p-3 text-sm">{error}</div>}
-    {loading && <p role="status" className="py-10 text-sm text-text-secondary">Loading your saved work…</p>}
-    {!loading && (!result || !view) && <div className="py-12"><h2 className="text-base font-semibold">Nothing here yet</h2><p className="mt-2 max-w-lg text-sm leading-6 text-text-secondary">When you work through {WORK_KINDS.find(k => k.id === kind)?.label.toLowerCase() ?? 'a task'} with the assistant, the findings, tables and the source records behind them collect here.</p><Button className="mt-5" onClick={() => companion.show()}><MessageSquare size={14} />Start with the assistant</Button></div>}
+    {loading && <LoadingSkeleton label="Loading saved work" />}
+    {!loading && !error && (!result || !view) && <EmptyState icon={FileText} title="Nothing here yet"
+      description={`When you work through ${WORK_KINDS.find(k => k.id === kind)?.label.toLowerCase() ?? 'a task'} with the assistant, its findings and sources appear here.`}
+      action={<Button variant="primary" onClick={() => companion.show()}><MessageSquare size={14} />Start with the assistant</Button>} />}
     {!loading && result && view && <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <label className="flex min-w-0 flex-wrap items-center gap-2 text-sm"><span className="text-text-tertiary">Saved review</span><select aria-label="Saved review" value={result.id} onChange={e => pick(e.target.value)} className="max-w-full rounded-control border border-border-strong bg-surface px-3 py-2 text-sm">
@@ -118,9 +127,9 @@ function Results() {
         <aside className="min-w-0 space-y-4" aria-label="Work status and evidence">
           <Card className="p-4"><h2 className="text-sm font-semibold">What has been done</h2><ol className="mt-4 space-y-4">
             <WorkStep label="Source rows provided" status="Recorded" done />
-            <WorkStep label="Agent response" status={result.turn.status === 'blocked' ? 'Blocked' : result.answer ? 'Returned' : result.turn.status.replaceAll('_', ' ')} done={!!result.answer} />
+            <WorkStep label="Agent response" status={result.turn.status === 'blocked' ? 'Blocked' : result.answer ? 'Returned' : displayLabel(result.turn.status)} done={!!result.answer} />
             <WorkStep label="Table and comparison checks" status={view.issues.length ? 'Issues found' : 'Calculated here'} done={!view.issues.length} />
-            {(result.turn.steps ?? []).map(s => <WorkStep key={s.node_id} label={s.title} status={s.status} done={s.status === 'completed'} />)}
+            {(result.turn.steps ?? []).map(s => <WorkStep key={s.node_id} label={s.title} status={displayLabel(s.status)} done={s.status === 'completed'} />)}
             <WorkStep label="Reviewer decision" status="Not recorded" />
             <WorkStep label="Manufacturing action" status="Not performed" />
           </ol></Card>

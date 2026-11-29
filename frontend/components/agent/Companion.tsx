@@ -3,45 +3,39 @@
 import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
-import { ArrowUpRight, Loader2, Maximize2, Minimize2, X } from 'lucide-react';
+import { ArrowUpRight, Maximize2, Minimize2, X } from 'lucide-react';
 import { useCompanion, type DisplayContext } from '@/lib/companion-context';
 import { useAppContext } from '@/lib/app-context';
 import { SCREENS } from '@/lib/routes';
+import { LoadingSkeleton } from '@/components/shell/WorkspaceStates';
 
 const EngineeringChat = dynamic(() => import('../process/EngineeringChat').then(m => m.EngineeringChat), {
-  loading: () => <p className="p-8 text-sm text-text-tertiary">Opening your companion…</p>,
+  loading: () => <LoadingSkeleton label="Opening the assistant" className="m-4 w-full" />,
 });
 
 export function Companion({ home }: { home: boolean }) {
-  const { open, expanded, busy, show, close, setExpanded } = useCompanion();
-  const { isInspectorOpen, closeInspector } = useAppContext();
+  const { open, expanded, close, setExpanded } = useCompanion();
+  const { isInspectorOpen } = useAppContext();
   const [activated, setActivated] = useState(home || open);
   const panel = useRef<HTMLElement>(null);
-  const launcher = useRef<HTMLButtonElement>(null);
   const visible = home || (open && !isInspectorOpen);
   useEffect(() => { if (home || open) setActivated(true); }, [home, open]);
   useEffect(() => {
-    if (visible && !home) panel.current?.querySelector<HTMLTextAreaElement>('textarea')?.focus();
+    if (visible && !home) (panel.current?.querySelector<HTMLTextAreaElement>('textarea') ?? panel.current)?.focus();
   }, [visible, home]);
-  function dismiss() { close(); launcher.current?.focus(); }
+  function dismiss() { close(); document.querySelector<HTMLElement>('[data-workspace-overlay-trigger=assistant]')?.focus(); }
 
   return <>
-    <section ref={panel} hidden={!visible} aria-label="Work companion" data-testid="work-companion"
-      onKeyDown={e => { if (e.key === 'Escape' && !home) { e.stopPropagation(); dismiss(); } }}
+    <section ref={panel} hidden={!visible} aria-label="Assistant" data-testid="work-companion" id="workspace-assistant" tabIndex={-1} data-workspace-overlay={home ? undefined : 'assistant'}
       className={home ? 'companion-home' : `companion-panel ${expanded ? 'companion-panel-expanded' : ''}`}>
       {!home && <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border-hairline px-5 py-3">
-        <div className="flex items-center gap-2.5"><span className="companion-mark" aria-hidden /><h2 className="text-sm font-medium">Companion</h2></div>
-        <div className="flex gap-1"><button type="button" onClick={() => setExpanded(!expanded)} className="companion-icon-button" aria-label={expanded ? 'Reduce companion' : 'Expand companion'}>{expanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}</button><button type="button" onClick={dismiss} className="companion-icon-button" aria-label="Minimize companion"><X size={17} /></button></div>
+        <div className="flex items-center gap-2.5"><span className="companion-mark" aria-hidden /><h2 className="text-sm font-medium">Assistant</h2></div>
+        <div className="flex gap-1"><button type="button" onClick={() => setExpanded(!expanded)} className="companion-icon-button" aria-label={expanded ? 'Reduce assistant' : 'Expand assistant'}>{expanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}</button><button type="button" onClick={dismiss} className="companion-icon-button" aria-label="Close assistant"><X size={17} /></button></div>
       </div>}
       <div className={home ? '' : 'flex min-h-0 flex-1 overflow-hidden'}>
         {activated && <EngineeringChat companion compact={!home} />}
       </div>
     </section>
-    {!home && <button ref={launcher} type="button" onClick={() => { if (visible) dismiss(); else { closeInspector(); show(); } }}
-      className="companion-launcher" aria-label={visible ? 'Minimize companion' : 'Open companion'} aria-expanded={visible}>
-      {busy ? <Loader2 size={18} className="motion-safe:animate-spin" /> : <span className="companion-mark" aria-hidden />}
-      <span>{busy ? 'Working with you' : 'Companion'}</span><kbd className="hidden sm:inline text-[10px] opacity-60">⌘J</kbd>
-    </button>}
     <SelectionAction />
   </>;
 }

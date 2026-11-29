@@ -57,7 +57,7 @@ export default function ProcessSimulation() {
   const [example, setExample] = useState<ExampleId | null>(null);
   const [runningExample, setRunningExample] = useState<ExampleId | null>(null);
   const [libraryCheck, setLibraryCheck] = useState(0);
-  const [examplesOpen, setExamplesOpen] = useState(true);
+  const [examplesOpen, setExamplesOpen] = useState(false);
   const workspace = run?.workspace;
   const option = workspace?.options[selected];
   const chosen = workspace?.recommended_index != null ? workspace.options[workspace.recommended_index] : null;
@@ -123,17 +123,22 @@ export default function ProcessSimulation() {
   if (bands) for (const q of [0, 2]) tempSeries.push({ id: q === 0 ? 'Sample P05 · active vials' : 'Sample P95 · active vials', color: '#94a3b8', dataPoints: bands.map(r => ({ elapsedHours: r.time_h, value: r.temperature_c_p05_p50_p95[q] })) });
 
   return <div className="workspace-page space-y-4">
-    {examplesOpen ? <SimulationExamples demo={Boolean(demo)} busy={busy} running={runningExample} onRun={runExample} />
-      : <button type="button" data-guide="simulation-examples" className="text-[13px] text-brand-teal hover:underline" onClick={() => setExamplesOpen(true)}>What simulation is for, and examples</button>}
-    <nav className="flex gap-3 border-b border-border-hairline pb-3" aria-label="Process simulation workspace"><button className="rounded border border-border-strong px-4 py-2 text-sm" aria-pressed={libraryOpen} onClick={()=>setLibraryOpen(true)}>Pharmaceutical model library</button><button className="rounded border border-border-strong px-4 py-2 text-sm" aria-pressed={!libraryOpen} onClick={()=>setLibraryOpen(false)}>Freeze-drying examples</button></nav>
-    {libraryOpen && shownExample?.id === 'pre-transfer' && <ExampleReadingGuide example={shownExample} onDismiss={() => setExample(null)} />}
-    {libraryOpen ? <PharmaceuticalModelLibrary autoTransferCheck={libraryCheck} /> : <>
     <WorkspacePageHeader title="Process simulation"
       status={<Pill tone="info">Demonstration</Pill>}
       description="Compare operating scenarios and predicted outcomes for technology transfer and CDMO operation." />
     <Callout tone="warning" title="Demonstration data">
       Formulation and heat/mass-transfer parameters from <a className="underline" href="https://doi.org/10.1186/s41120-025-00115-5" target="_blank" rel="noreferrer">Vanbillemont et al., AAPS Open (2025)</a>. Capacity derating and CDMO observations are synthetic.
     </Callout>
+    <nav className="flex flex-wrap gap-2" aria-label="Process simulation workspace">
+      <button type="button" className={`chrome-button ${libraryOpen ? 'primary' : ''}`} aria-pressed={libraryOpen} onClick={() => setLibraryOpen(true)}>Pharmaceutical model library</button>
+      <button type="button" className={`chrome-button ${!libraryOpen ? 'primary' : ''}`} aria-pressed={!libraryOpen} onClick={() => setLibraryOpen(false)}>Freeze-drying examples</button>
+    </nav>
+    <details data-guide="simulation-examples" className="rounded-card border border-border-hairline bg-surface px-4 py-3" onToggle={event => { if (event.currentTarget.open) setExamplesOpen(true); }}>
+      <summary className="cursor-pointer text-sm font-medium text-brand-teal">What simulation is for, and guided examples</summary>
+      {examplesOpen && <div className="mt-3"><SimulationExamples demo={Boolean(demo)} busy={busy} running={runningExample} onRun={runExample} /></div>}
+    </details>
+    {libraryOpen && shownExample?.id === 'pre-transfer' && <ExampleReadingGuide example={shownExample} onDismiss={() => setExample(null)} />}
+    {libraryOpen ? <PharmaceuticalModelLibrary autoTransferCheck={libraryCheck} /> : <>
     <div className="flex flex-wrap gap-2" role="group" aria-label="Audience">
       {(['technology_transfer', 'cdmo_operation'] as const).map(a => <button key={a} aria-pressed={audience === a} className={`rounded px-4 py-2 border ${audience === a ? 'bg-teal-50 border-teal-700 text-teal-900' : 'bg-surface border-border'}`} onClick={() => { setAudience(a); setExample(null); setRun(null); setAnalysisContext(null); setProposal(null); setError(''); }}>{a === 'technology_transfer' ? 'Technology transfer' : 'CDMO operation'}</button>)}
     </div>

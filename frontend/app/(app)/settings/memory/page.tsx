@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { LoadingSkeleton } from '@/components/shell/WorkspaceStates';
+import { displayIdentity } from '@/lib/display-labels';
 import { SettingsFrame } from '@/components/shell/SettingsFrame';
 import { AssistantMemoryPanel } from '@/components/memory/AssistantMemoryPanel';
 import { Button, Pill, table, type Tone } from '@/components/ui';
@@ -11,9 +13,10 @@ import { approveGrant, denyGrant, formatDate, listGrants, requestAccess, revokeG
 const TONE: Record<Grant['status'], Tone> = { requested: 'warning', active: 'success', denied: 'muted', revoked: 'muted', expired: 'muted' };
 const DURATIONS = [7, 30, 90];
 const scopes = (g: Grant) => g.scopes.map(s => SCOPE_LABEL[s] ?? s).join(', ');
-const who = (email: string | null | undefined, id: string) => email || id;
+const who = (email: string | null | undefined, id: string) => displayIdentity(email || id, 'Workspace member');
 
 export default function MemorySharingPage() {
+  const [loading, setLoading] = useState(true);
   const [grants, setGrants] = useState<Grants>({ shared_by_me: [], shared_with_me: [] });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -23,7 +26,7 @@ export default function MemorySharingPage() {
   const [form, setForm] = useState({ email: '', reason: '', days: 30, scopes: ['conversations'] as MemoryScope[] });
 
   const load = useCallback(async () => {
-    try { setGrants(await listGrants()); setError(''); } catch (e) { setError((e as Error).message); }
+    try { setGrants(await listGrants()); setError(''); } catch (e) { setError((e as Error).message); } finally { setLoading(false); }
   }, []);
   useEffect(() => { void load(); }, [load]);
   async function act(run: () => Promise<unknown>) {
@@ -49,6 +52,7 @@ export default function MemorySharingPage() {
     {error && <div role="alert" className="workspace-alert">{error}</div>}
 
     <AssistantMemoryPanel />
+    {loading ? <LoadingSkeleton label="Loading memory access" className="mt-4" /> : <>
 
     <section className="workspace-panel mt-4">
       <h2 className="px-4 pt-4 text-[14px] font-medium">Requests waiting for you</h2>
@@ -128,5 +132,6 @@ export default function MemorySharingPage() {
     {!!past.length && <details className="mt-4 text-[13px] text-text-secondary"><summary className="cursor-pointer">Past requests and access ({past.length})</summary>
       <ul className="mt-2 space-y-1">{past.map(g => <li key={g.grant_id}>
         {who(g.grantee_email, g.grantee_id)} → {who(g.owner_email, g.owner_id)} · {scopes(g)} · <Pill tone={TONE[g.status]}>{g.status}</Pill></li>)}</ul></details>}
+    </>}
   </SettingsFrame>;
 }

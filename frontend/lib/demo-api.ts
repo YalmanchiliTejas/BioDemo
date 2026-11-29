@@ -35,16 +35,17 @@ const listeners = new Set<() => void>();
 /** Re-read the demo state (e.g. after a message, to update "messages left"). */
 export function refreshDemo() { cache.clear(); listeners.forEach(l => l()); }
 
-/** The current organization's demo workspace, or null when it is a real workspace (404). Fetched once per org. */
+/** The current organization's demo workspace, or null for regular organizations. */
 export function useDemo() {
   const { organization, user } = useWorkspace();
+  const isDemoOrganization = organization?.id.startsWith('demo_');
   const key = `${user?.id ?? ''}:${organization?.id ?? ''}`;
   const [state, setState] = useState<{ key: string; demo: DemoWorkspace | null; expired: boolean }>(() =>
     ({ key, demo: cache.get(key) ?? null, expired: false }));
   const [tick, setTick] = useState(0);
   useEffect(() => { const l = () => setTick(t => t + 1); listeners.add(l); return () => { listeners.delete(l); }; }, []);
   useEffect(() => {
-    if (!organization) return;
+    if (!isDemoOrganization) return;
     if (cache.has(key)) { setState({ key, demo: cache.get(key) ?? null, expired: false }); return; }
     let alive = true;
     processRequest<DemoWorkspace>('/v1/demo/workspace')
@@ -55,6 +56,6 @@ export function useDemo() {
         if (alive) setState({ key, demo: null, expired });
       });
     return () => { alive = false; };
-  }, [key, organization, tick]);
+  }, [isDemoOrganization, key, tick]);
   return state.key === key ? { demo: state.demo, expired: state.expired } : { demo: null, expired: false };
 }

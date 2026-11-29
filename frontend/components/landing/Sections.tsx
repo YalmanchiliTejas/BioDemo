@@ -3,7 +3,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Atom, Check, ChevronDown, CircleDashed, ClipboardCheck, Database, Download, GitCompareArrows, PenLine, TriangleAlert, X } from 'lucide-react';
-import { CountUp, Reveal, useReducedMotion, useScrollFrame } from './motion';
+import { Reveal, useReducedMotion, useScrollFrame } from './motion';
 import { cn } from '@/lib/cn';
 import { DataHandlingNote } from '@/components/demo/DataHandlingNote';
 import { DeliveryPreview } from '@/components/demo/DeliveryPreview';
@@ -55,7 +55,7 @@ export function Problem() {
         <Reveal><Eyebrow>The problem</Eyebrow></Reveal>
         <Reveal delay={80}>
           <h2 className="lp-h2 mt-6 max-w-4xl">
-            Manufacturing data lives in <span className="lp-underline">a dozen systems</span>. <span className="text-text-tertiary">Engineers still connect it by hand.</span>
+            Manufacturing data lives in <span className="lp-underline">a dozen systems.</span> <span className="text-text-tertiary">Engineers still connect it by hand.</span>
           </h2>
         </Reveal>
         <Reveal delay={120}><p className="mt-20 font-display text-[22px] font-light text-text-tertiary">What that leaves you with —</p></Reveal>
@@ -261,7 +261,7 @@ export function Physics() {
               <Atom className="h-5 w-5 text-cyan-300" strokeWidth={1.5} />
               <h3 className="mt-5 font-display text-[21px] font-light">{m.name}</h3>
               <p className="mt-3 text-[14px] leading-relaxed text-white/65">{m.detail}</p>
-              <p className="mt-5 text-[11.5px] uppercase tracking-[0.12em] text-white/40">{m.status}</p>
+              <p className="mt-5 text-[11.5px] uppercase tracking-[0.12em] text-white/65">{m.status}</p>
             </Reveal>
           ))}
         </div>
@@ -278,12 +278,12 @@ export function Physics() {
             {AB.map((r, i) => (
               <Reveal key={r.label} delay={i * 80} className="border-t border-white/10 py-6 last:border-b">
                 <div className="flex items-end justify-between gap-6">
-                  <div><p className="text-[16px] text-white/80">{r.label}</p><p className="mt-1 text-[12px] text-white/40">{r.ci}</p></div>
-                  <p className="shrink-0 font-display font-light leading-none tabular-nums"><span className="text-[26px] text-white/40">{r.a.toFixed(1)}</span><span className="mx-3 text-[20px] text-white/30">→</span><span className="text-[44px] text-cyan-300"><CountUp value={r.b} from={r.a} decimals={1} /></span></p>
+                  <div><p className="text-[16px] text-white/80">{r.label}</p><p className="mt-1 text-[12px] text-white/65">{r.ci}</p></div>
+                  <p className="shrink-0 font-display font-light leading-none tabular-nums"><span className="text-[26px] text-white/65">{r.a.toFixed(1)}</span><span className="mx-3 text-[20px] text-white/30">→</span><span className="text-[44px] text-cyan-300">{r.b.toFixed(1)}</span></p>
                 </div>
                 <div className="mt-4 space-y-1.5">
-                  <div className="lp-ab-bar"><span className="bg-white/30" style={{ ['--w' as string]: r.a / 100 }} /></div>
-                  <div className="lp-ab-bar"><span className="bg-cyan-300" style={{ ['--w' as string]: r.b / 100 }} /></div>
+                  <div className="lp-ab-bar"><span className="bg-white/30" style={{ width: `${r.a}%` }} /></div>
+                  <div className="lp-ab-bar"><span className="bg-cyan-300" style={{ width: `${r.b}%` }} /></div>
                 </div>
               </Reveal>
             ))}
@@ -291,9 +291,9 @@ export function Physics() {
         </div>
 
         <Reveal className="mt-10 grid gap-6 border-t border-white/10 pt-7 md:grid-cols-3">
-          <div><p className="text-[12px] uppercase tracking-[0.14em] text-white/45">Forecasts</p><p className="mt-3 text-[14.5px] leading-relaxed text-white/70">Mixed. Forecast error fell 9.6% for the antibody process and rose 11% for penicillin. Neither met our pre-set bar of a 20% reduction.</p></div>
-          <div><p className="text-[12px] uppercase tracking-[0.14em] text-white/45">Real CHO cultures</p><p className="mt-3 text-[14.5px] leading-relaxed text-white/70">The simple growth model made glucose forecasts less accurate (mean error 0.60 → 0.72 g/L). A model this simple leaves out nutrients and stress the cells respond to.</p></div>
-          <div><p className="text-[12px] uppercase tracking-[0.14em] text-white/45">What this shows</p><p className="mt-3 text-[14.5px] leading-relaxed text-white/70">No interval cleared our pre-set threshold. Plant accuracy remains unverified.</p></div>
+          <div><p className="text-[12px] uppercase tracking-[0.14em] text-white/65">Forecasts</p><p className="mt-3 text-[14.5px] leading-relaxed text-white/70">Mixed. Forecast error fell 9.6% for the antibody process and rose 11% for penicillin. Neither met our pre-set bar of a 20% reduction.</p></div>
+          <div><p className="text-[12px] uppercase tracking-[0.14em] text-white/65">Real CHO cultures</p><p className="mt-3 text-[14.5px] leading-relaxed text-white/70">The simple growth model made glucose forecasts less accurate (mean error 0.60 → 0.72 g/L). A model this simple leaves out nutrients and stress the cells respond to.</p></div>
+          <div><p className="text-[12px] uppercase tracking-[0.14em] text-white/65">What this shows</p><p className="mt-3 text-[14.5px] leading-relaxed text-white/70">No interval cleared our pre-set threshold. Plant accuracy remains unverified.</p></div>
         </Reveal>
         <details className="group mt-6 rounded-control border border-white/20 p-4 text-sm leading-6 text-white/80">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-medium text-cyan-300 [&::-webkit-details-marker]:hidden">Methodology &amp; study limits<ChevronDown className="h-4 w-4 group-open:rotate-180" /></summary>
@@ -330,7 +330,7 @@ export function RealData() {
             { v: 0, s: '', d: 0, label: 'Source cells left unaccounted for', note: 'every condition tested' },
           ].map((r, i) => (
             <Reveal key={r.label} delay={i * 90} className="bg-white p-7">
-              <p className="font-display text-[48px] font-light leading-none text-ink"><CountUp value={r.v} decimals={r.d} suffix={r.s} /></p>
+              <p className="font-display text-[48px] font-light leading-none text-ink">{r.v.toFixed(r.d)}{r.s}</p>
               <p className="mt-4 text-[14.5px] text-text-secondary">{r.label}</p>
               <p className="mt-1 text-[12px] text-text-tertiary">{r.note}</p>
             </Reveal>
@@ -384,7 +384,7 @@ export function Systems() {
       <div className="mx-auto max-w-6xl">
         <Reveal><Eyebrow>Systems</Eyebrow></Reveal>
         <Reveal delay={80}><h2 className="lp-h2 mt-6">Built around the systems <span className="text-brand-teal">you already run.</span></h2></Reveal>
-        <div className="mt-14 grid gap-5 lg:grid-cols-[1.45fr_1fr]">
+        <div className="mt-14 grid items-stretch gap-5 lg:grid-cols-[1.45fr_1fr]">
           <Reveal className="rounded-[6px] border border-border-hairline bg-canvas p-8 sm:p-10">
             <h3 className="text-[19px] font-medium text-ink">Manufacturing and quality systems</h3>
             <p className="mt-3 max-w-lg text-[15px] leading-relaxed text-text-secondary">Read-only connections that index and link records without changing them. Each source stays authoritative.</p>
@@ -397,18 +397,18 @@ export function Systems() {
             </div>
             <p className="mt-6 text-[12px] text-text-tertiary">The public demo shows these connections with synthetic records.</p>
           </Reveal>
-          <div className="grid gap-5">
-            <Reveal delay={120} className="rounded-[6px] bg-ink p-8 text-white sm:p-10">
-              <Atom className="h-5 w-5 text-cyan-300" strokeWidth={1.5} />
-              <h3 className="mt-5 text-[19px] font-medium">Process models</h3>
-              <p className="mt-3 text-[15px] leading-relaxed text-white/70">Registered physics-based models run beside your data. Inputs, versions and assumptions are recorded with every forecast.</p>
-            </Reveal>
-            <Reveal delay={220} className="rounded-[6px] bg-brand-teal p-8 text-white sm:p-10">
-              <Database className="h-5 w-5 text-white/80" strokeWidth={1.5} />
-              <h3 className="mt-5 text-[19px] font-medium">CDMO deliveries · working now</h3>
-              <p className="mt-3 text-[15px] leading-relaxed text-white/80">Excel exports, LIMS CSVs, PDF certificates and ZIP packages are read, checked and traced to their source files, then shared with the assistant as evidence.</p>
-            </Reveal>
-          </div>
+          <Reveal delay={120} className="rounded-[6px] bg-ink p-8 text-white sm:p-10">
+            <Atom className="h-5 w-5 text-cyan-300" strokeWidth={1.5} />
+            <h3 className="mt-5 text-[19px] font-medium">Process models</h3>
+            <p className="mt-3 text-[15px] leading-relaxed text-white/70">Registered physics-based models run beside your data. Inputs, versions and assumptions are recorded with every forecast.</p>
+          </Reveal>
+          <Reveal delay={220} className="rounded-[6px] bg-brand-teal p-8 text-white sm:p-10 lg:col-span-2">
+            <div className="flex items-center gap-3">
+              <Database className="h-5 w-5 shrink-0 text-white/80" strokeWidth={1.5} />
+              <h3 className="text-[19px] font-medium">CDMO deliveries · working now</h3>
+            </div>
+            <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-white/90">Excel exports, LIMS CSVs, PDF certificates and ZIP packages are read, checked and traced to their source files, then shared with the assistant as evidence.</p>
+          </Reveal>
         </div>
       </div>
     </section>
@@ -428,37 +428,5 @@ export function Closing() {
         </Reveal>
       </div>
     </section>
-  );
-}
-
-export function Footer() {
-  return (
-    <div className="lp-footer-reveal">
-      <div className="lp-footer-track">
-        <footer className="lp-footer">
-          <div className="lp-footer-art" aria-hidden />
-          <div className="relative mx-6 h-full"><div className="mx-auto flex h-full max-w-6xl flex-col justify-between py-14">
-            <div className="flex flex-wrap items-start justify-between gap-10">
-              <div>
-                <p className="font-display text-[34px] font-light tracking-[-0.02em] text-white sm:text-[44px]">Sievance</p>
-                <p className="mt-2 max-w-sm text-[14px] text-white/60">Pharmaceutical manufacturing intelligence, with evidence in view.</p>
-              </div>
-              <nav className="grid grid-cols-2 gap-x-14 gap-y-2.5 text-[14px] text-white/70" aria-label="Footer">
-                <a href="#platform" className="hover:text-white">Platform</a>
-                <a href="#physics" className="hover:text-white">Physics models</a>
-                <Link href="/case-studies/" className="hover:text-white">Case studies</Link>
-                <a href="#how" className="hover:text-white">How it works</a>
-                <Link href="/sign-in/" className="hover:text-white">Sign in</Link>
-                <Link href="/demo/" className="hover:text-white">Live demo</Link>
-              </nav>
-            </div>
-            <div className="space-y-2 text-[12px] leading-relaxed text-white/45">
-              <p>Workspace screens use a synthetic campaign (Aster Biologics, CMP-26-10); no values come from a real facility. Demo deliveries use the CHO cultivation dataset, Zenodo record 20829178 (DOI 10.5281/zenodo.20829178), CC BY 4.0. Physics results come from the operating-challenges and physics-improvements reports of 28 October 2026. Not a validated GxP system.</p>
-              <p>Photos via Wikimedia Commons, shown in greyscale: “BTEC Bioreactors” by RickLawless, CC BY 3.0; “Bioreactor Akureyri” by Fribbi, public domain; “Bioreactor in operation” by Habin Zhang, CC BY-SA 4.0.</p>
-            </div>
-          </div></div>
-        </footer>
-      </div>
-    </div>
   );
 }

@@ -24,6 +24,8 @@ function visibleRect(node: HTMLElement | null) {
 }
 
 function placePanel(panel: HTMLElement, target: DOMRect | null) {
+  const top = (document.querySelector('.workspace-header')?.getBoundingClientRect().bottom ?? 0) + gutter;
+  panel.style.maxHeight = `calc(100dvh - ${top + gutter}px)`;
   const { width, height } = panel.getBoundingClientRect();
   const right = window.innerWidth - gutter;
   const bottom = window.innerHeight - gutter;
@@ -45,7 +47,7 @@ function placePanel(panel: HTMLElement, target: DOMRect | null) {
   }
   const left = Math.max(gutter, Math.min(x, right - width));
   panel.style.left = `${left}px`;
-  panel.style.top = `${Math.max(gutter, Math.min(y, bottom - height))}px`;
+  panel.style.top = `${Math.max(top, Math.min(y, bottom - height))}px`;
   return left;
 }
 
@@ -184,7 +186,7 @@ export function PointingGuide({ label, anchor, focusKey, narration, locate, reve
 
   return createPortal(<>
     <div ref={cursorRef} className="guide-pointer" aria-hidden="true" hidden><MousePointer2 size={25} /></div>
-    <aside ref={panelRef} tabIndex={-1} role="dialog" aria-modal="false" aria-label={label} className="workspace-guide">
+    <aside ref={panelRef} tabIndex={-1} role="dialog" aria-modal="false" aria-label={label} data-workspace-overlay="guide" className="workspace-guide">
       <div className="guide-heading">
         <span><MousePointer2 size={15} />{label}</span>
         <button type="button" className="chrome-icon" aria-label="Close guide" onClick={onClose}><X size={17} /></button>

@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { useWorkspaceOverlay } from './workspace-overlays';
 import type { TaskContext } from './assistant-workflows';
 
 /** A user-selected screen snapshot, never a verified system-of-record reference. */
@@ -39,23 +40,24 @@ const Context = createContext<CompanionState | null>(null);
 export function CompanionProvider({ children }: { children: ReactNode }) {
   const [view, setView] = useState<'chat' | 'work' | 'routines'>('chat');
   const [taskContext, setTaskContext] = useState<TaskContext | null>(null);
-  const [open, setOpen] = useState(false);
+  const { active, setActive } = useWorkspaceOverlay();
+  const open = active === 'assistant';
   const [expanded, setExpanded] = useState(false);
   const [selection, setSelection] = useState<DisplayContext | null>(null);
   const [busy, setBusy] = useState(false);
   const [datasets, setDatasets] = useState<AttachedDataset[]>([]);
   const attachDataset = useCallback((dataset: AttachedDataset) => {
     setDatasets(current => [...current.filter(d => d.id !== dataset.id), dataset].slice(-5));
-    setOpen(true);
+    setActive('assistant');
     setView('chat');
-  }, []);
+  }, [setActive]);
   const removeDataset = useCallback((id?: string) => setDatasets(current => id ? current.filter(d => d.id !== id) : []), []);
   const show = useCallback((context?: DisplayContext) => {
     if (context) { setSelection(context); setView('chat'); }
-    setOpen(true);
-  }, []);
-  const showWork = useCallback((context: TaskContext) => { setTaskContext(context); setView('work'); setOpen(true); }, []);
-  const close = useCallback(() => setOpen(false), []);
+    setActive('assistant');
+  }, [setActive]);
+  const showWork = useCallback((context: TaskContext) => { setTaskContext(context); setView('work'); setActive('assistant'); }, [setActive]);
+  const close = useCallback(() => setActive(value => value === 'assistant' ? null : value), [setActive]);
   const clearSelection = useCallback((expected?: DisplayContext) => setSelection(current => !expected || current === expected ? null : current), []);
   const value = useMemo(() => ({ open, expanded, selection, busy, show, close, setExpanded, clearSelection, setBusy, datasets, attachDataset, removeDataset, view, setView, taskContext, showWork }),
     [open, expanded, selection, busy, show, close, clearSelection, datasets, attachDataset, removeDataset, view, taskContext, showWork]);

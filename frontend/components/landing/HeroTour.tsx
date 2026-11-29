@@ -26,7 +26,7 @@ const features = [
 export function HeroTour() {
   const [active, setActive] = useState(0);
 
-  return <section className="border-b border-border-hairline bg-white px-6 pb-14 pt-28 sm:pb-20 sm:pt-36">
+  return <section className="border-b border-border-hairline bg-white px-6 pb-14 pt-16 sm:pb-20 sm:pt-20">
     <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
       <div>
         <p className="lp-eyebrow text-brand-teal">Working Now · CDMO Deliveries</p>
@@ -49,8 +49,8 @@ export function HeroTour() {
           <Icon aria-hidden="true" className="h-5 w-5 text-brand-teal" />
           <h2 className="mt-3 font-display text-2xl font-light text-ink">{title}</h2>
           <p className="mt-2 text-sm leading-6 text-text-secondary">{body}</p>
-          <ul className="mt-5 divide-y divide-border-hairline border-y border-border-hairline text-sm text-text-secondary">
-            {items.map(item => <li key={item} className="py-2.5">{item}</li>)}
+          <ul className="mt-4 list-disc space-y-1.5 pl-5 text-sm text-text-secondary marker:text-brand-teal">
+            {items.map(item => <li key={item}>{item}</li>)}
           </ul>
         </div>)}
       </div>

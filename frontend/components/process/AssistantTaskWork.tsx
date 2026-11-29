@@ -1,5 +1,6 @@
 'use client';
 
+import { LoadingSkeleton } from '@/components/shell/WorkspaceStates';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, Loader2, Play, RefreshCw, Search } from 'lucide-react';
@@ -340,11 +341,11 @@ export function AssistantTaskWork({ siteId, context, storageScope, onRoutine, on
   return <section className="space-y-4 py-4" aria-label="Direct work">
     <div><h2 className="text-lg font-medium">Run a task</h2><p className="mt-1 text-xs leading-5 text-text-secondary">Find records, compare values, or prepare a review from authorized sources. Site {siteId} · {context.label}</p></div>
     {error && <div role="alert" className="rounded-control bg-status-warning-bg p-3 text-xs">{error}<button type="button" onClick={() => setAttempt(value => value + 1)} className="ml-2 underline">Reload options</button></div>}
-    {!loaded && <p role="status" className="text-xs text-text-tertiary">Loading available tasks…</p>}
+    {!loaded && <LoadingSkeleton label="Loading available tasks" />}
     {!!catalog.length && <form onSubmit={route} aria-label="Type a request" className="rounded-card border border-border-hairline bg-surface p-4">
       <label htmlFor={`task-request-${siteId}`} className="block text-xs font-medium text-text-secondary">Type what you need</label>
       <div className="mt-1 flex gap-2"><input id={`task-request-${siteId}`} className={`${field} !mt-0 min-w-0 flex-1`} value={request} maxLength={2000} onChange={e => setRequest(e.target.value)} placeholder={`e.g. ${example}`} />
-        <button type="submit" className={workButton} disabled={routing || busy || !request.trim()}>{routing ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}{routing ? 'Matching…' : 'Run'}</button></div>
+        <button type="submit" className={workButton} disabled={!loaded || routing || busy || !request.trim()}>{routing ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}{routing ? 'Matching…' : 'Run'}</button></div>
       <p className="mt-1.5 text-[11px] leading-4 text-text-tertiary">A request that is exactly one routine task runs straight away, on {task.dataset_ids.length ? 'the deliveries ticked below' : 'the verified deliveries at this site'}. Anything else is explained here and nothing runs until you choose.</p>
       {routed && <div role="status" className="mt-3 rounded-control bg-surface-secondary p-3 text-xs leading-5"><p><span className="font-medium">{routed.route === 'direct' ? 'Ran directly' : 'Not run directly'}</span>{routed.reason ? `: ${routed.reason}${/[.!?]$/.test(routed.reason) ? '' : '.'}` : '.'}{routed.basis === 'decision_model' ? ' The decision model read this request; the fixed rules alone did not match it.' : ''}</p>
         {routed.route === 'assistant' && <>{routed.suggested_task && <p className="mt-1 text-text-secondary">Suggested selection: {describe(routed.suggested_task)}</p>}
@@ -352,9 +353,9 @@ export function AssistantTaskWork({ siteId, context, storageScope, onRoutine, on
             <button type="button" className={workButton} onClick={() => onAsk(routed.text, siteId)}>Ask the assistant</button></div></>}</div>}
     </form>}
     {!!catalog.length && <form onSubmit={e => { e.preventDefault(); void run(task); }} className="space-y-4 rounded-card border border-border-hairline bg-surface p-4">
-      <fieldset disabled={busy} className="min-w-0"><TaskFields task={task} onChange={setTask} catalog={catalog} datasets={datasets} /></fieldset>
+      <fieldset disabled={busy || !loaded} className="min-w-0"><TaskFields task={task} onChange={setTask} catalog={catalog} datasets={datasets} /></fieldset>
       {notice && <p role="status" className="rounded-control bg-brand-teal-light/40 p-2 text-xs">{notice}</p>}
-      <div className="flex flex-wrap gap-2"><button type="submit" disabled={busy || (!!requiresData && !task.dataset_ids.length)} className={`${workButton} !border-brand-teal !bg-brand-teal !text-white`}>{busy ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}{busy ? 'Running task…' : 'Run task'}</button><button type="button" className={workButton} disabled={busy} onClick={() => onRoutine(task)}>Save as routine</button></div>
+      <div className="flex flex-wrap gap-2"><button type="submit" disabled={!loaded || busy || (!!requiresData && !task.dataset_ids.length)} className={`${workButton} !border-brand-teal !bg-brand-teal !text-white`}>{busy ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}{busy ? 'Running task…' : 'Run task'}</button><button type="button" className={workButton} disabled={!loaded || busy} onClick={() => onRoutine(task)}>Save as routine</button></div>
       {busy && <p role="status" className="text-xs text-text-tertiary">Checking sources and calculating. You can return to Chat while this runs.</p>}
       {decisionModel?.configuration_issue && <p role="status" className="rounded-control bg-status-warning-bg p-2 text-xs">Decision model setup needs attention: {decisionModel.configuration_issue}</p>}
       {decisionModel?.enabled && <p className="text-[11px] leading-4 text-text-tertiary">Decision model{decisionModel.model ? ` ${decisionModel.model}` : ''} is on for matching names and ordering results. Its suggestions are applied only where calibrated.</p>}

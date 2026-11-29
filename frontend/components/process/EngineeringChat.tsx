@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Archive, ArrowUp, BookOpen, Lightbulb, PanelLeftClose, FlaskConical, History, MoreHorizontal, Pencil, Plus, RotateCcw, ChevronDown, Workflow, Check, Circle, Loader2, Paperclip, X, ArrowUpRight, ShieldCheck } from 'lucide-react';
+import { WorkspacePageHeader } from '@/components/shell/WorkspacePageHeader';
 import { Markdown } from './Markdown';
 import { AnswerFeedback, ScenarioCards } from './DemoFeedback';
 import { CONTACT_URL, refreshDemo, useDemo } from '@/lib/demo-api';
@@ -503,14 +504,19 @@ export function EngineeringChat({ companion = false, compact = false }: { compan
       finally { handoffInFlight.current = false; setOpeningResult(false); }
     })();
   };
-  return <div className={`flex w-full min-h-0 ${compact ? 'h-full' : 'h-[calc(100dvh-9rem)] min-h-[360px]'}`} data-testid="engineering-chat">
+  return <div className={`flex w-full min-h-0 flex-col ${compact ? 'h-full' : 'h-[calc(100dvh-7rem)] min-h-[420px]'}`} data-testid="engineering-chat">
+    <div className={`shrink-0 ${compact ? 'px-4 pt-3' : 'px-2'}`}>
+      {!compact && <WorkspacePageHeader title={companion ? 'Assistant' : 'Process engineering'} />}
+    <nav aria-label="Assistant views" className="mb-2 flex shrink-0 gap-1 border-b border-border-hairline pb-2">{(['chat', 'work', 'routines'] as const).map(name => <button key={name} type="button" aria-pressed={view === name} onClick={() => setView(name)} className={`${action} ${view === name ? 'bg-brand-teal-light font-medium text-brand-teal' : ''}`}>{name === 'chat' ? 'Chat' : name === 'work' ? 'Work' : 'Routines'}</button>)}</nav>
+    </div>
+    <div className="flex min-h-0 flex-1">
     {!compact && !historyHidden && view === 'chat' && <aside className="hidden w-56 shrink-0 border-r border-border-hairline py-4 pl-2 pr-3 md:flex md:flex-col">
       <button type="button" onClick={() => setHistoryHidden(true)} aria-label="Hide conversation history" title="Hide conversation history"
         className="mb-2 flex items-center gap-1.5 self-end rounded-control px-2 py-1 text-[11px] text-text-tertiary hover:bg-surface-secondary hover:text-text-secondary"><PanelLeftClose size={14} />Hide</button>
       <div className="min-h-0 flex-1">{history}</div>
     </aside>}
-    <div className={`mx-auto flex min-h-0 w-full min-w-0 flex-col ${compact ? 'px-4' : 'max-w-4xl px-2 sm:px-8'}`}>
-    <header className={`relative z-20 flex shrink-0 items-center justify-between gap-3 py-3 ${compact ? 'bg-surface' : 'bg-canvas'}`}>
+    <div className={`mx-auto flex min-h-0 w-full min-w-0 flex-col ${compact ? 'px-4' : 'max-w-5xl px-2 sm:px-8'}`}>
+    {view === 'chat' && <header className={`relative z-20 flex shrink-0 items-center justify-between gap-3 py-3 ${compact ? 'bg-surface' : 'bg-canvas'}`}>
       <div className="flex min-w-0 items-center gap-2">
         <span className={`flex items-center ${compact || historyHidden ? '' : 'md:hidden'}`}>
           <button type="button" onClick={toggleHistory} aria-expanded={historyOpen || (!compact && !historyHidden)} aria-label="Conversation history"
@@ -520,7 +526,7 @@ export function EngineeringChat({ companion = false, compact = false }: { compan
         {!!scenarios.length && !!thread?.turns.length && <button type="button" onClick={() => setScenariosOpen(o => !o)} aria-expanded={scenariosOpen}
           className={action}><Lightbulb size={15} /><span className={compact ? 'sr-only' : ''}>Scenarios</span></button>}
         {compact ? <p className="max-w-[190px] truncate text-xs text-text-tertiary" title={pageName}>{thread?.title || pageName}</p>
-          : <>{companion ? <span className="companion-mark" aria-hidden /> : <FlaskConical size={20} className="text-brand-teal" />}<h1 className="truncate text-sm font-medium text-text-primary">{thread?.title || (companion ? 'Assistant' : 'Process engineering')}</h1></>}
+          : <>{companion ? <span className="companion-mark" aria-hidden /> : <FlaskConical size={20} className="text-brand-teal" />}<h2 className="truncate text-sm font-medium text-text-primary">{thread?.title || 'New conversation'}</h2></>}
       </div>
       {scenariosOpen && !!scenarios.length && !!thread?.turns.length && <>
         <button type="button" aria-label="Close scenarios" className="fixed inset-0 z-20 cursor-default" onClick={() => setScenariosOpen(false)} />
@@ -533,8 +539,7 @@ export function EngineeringChat({ companion = false, compact = false }: { compan
         <button type="button" aria-label="Close history" className="fixed inset-0 z-20 cursor-default" onClick={() => setHistoryOpen(false)} />
         <div className="absolute left-0 top-full z-30 max-h-[70vh] w-72 overflow-y-auto rounded-card border border-border-hairline bg-surface p-2 shadow-lg">{history}</div>
       </>}
-    </header>
-    <nav aria-label="Assistant views" className="mb-2 flex shrink-0 gap-1 border-b border-border-hairline pb-2">{(['chat', 'work', 'routines'] as const).map(name => <button key={name} type="button" aria-pressed={view === name} onClick={() => setView(name)} className={`${action} ${view === name ? 'bg-brand-teal-light font-medium text-brand-teal' : ''}`}>{name === 'chat' ? 'Chat' : name === 'work' ? 'Work' : 'Routines'}</button>)}</nav>
+    </header>}
     {visited.work && <div className="min-h-0 flex-1 overflow-y-auto" style={{ display: view === 'work' ? undefined : 'none' }}><AssistantTaskWork key={`${storageKey}:${taskSiteId}`} storageScope={storageKey} siteId={taskSiteId} context={taskContext} onAsk={askAbout} onRoutine={task => { setRoutineSite(task.site_id); setRoutineDraft(task); setRoutineId(null); setView('routines'); }} /></div>}
     {visited.routines && <div className="min-h-0 flex-1 overflow-y-auto" style={{ display: view === 'routines' ? undefined : 'none' }}><AssistantRoutines key={`${storageKey}:${routineSiteId}`} siteId={routineSiteId} context={routineSiteId === taskSiteId ? taskContext : { label: 'Selected routine site', task: {} }} draftTask={routineDraft} reviewId={routineId} visible={view === 'routines'} onAsk={askAbout} onReviewConsumed={() => setRoutineId(null)} onDraftConsumed={() => setRoutineDraft(null)} /></div>}
     <div className="flex min-h-0 flex-1 flex-col" style={{ display: view === 'chat' ? undefined : 'none' }}>
@@ -617,11 +622,12 @@ export function EngineeringChat({ companion = false, compact = false }: { compan
       </div>}
       <form className="rounded-xl border border-border-strong bg-surface p-3 shadow-sm focus-within:border-brand-teal" onSubmit={e => { e.preventDefault(); void send(); }}>
         <label className="sr-only" htmlFor="engineering-message">Describe your process problem or follow up</label>
-        <textarea ref={composer} id="engineering-message" data-guide={companion ? undefined : 'assistant-question'} value={draft} maxLength={4000} rows={2} onChange={e => setDraft(e.target.value)} placeholder={last?.questions.length ? 'Or reply in your own words…' : pending.length ? 'For example: which batches had the lowest viability, and when?' : selection ? 'What would you like to do with this?' : companion ? 'Ask or describe what you’d like to do…' : 'Describe your process problem or ask a follow-up…'} className="block min-h-[52px] w-full resize-none bg-transparent px-2 py-1 text-sm leading-6 text-text-primary outline-none placeholder:text-text-muted" onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} />
+        <textarea ref={composer} id="engineering-message" data-guide={compact ? undefined : 'assistant-question'} value={draft} maxLength={4000} rows={2} onChange={e => setDraft(e.target.value)} placeholder={last?.questions.length ? 'Or reply in your own words…' : pending.length ? 'For example: which batches had the lowest viability, and when?' : selection ? 'What would you like to do with this?' : companion ? 'Ask or describe what you’d like to do…' : 'Describe your process problem or ask a follow-up…'} className="block min-h-[52px] w-full resize-none bg-transparent px-2 py-1 text-sm leading-6 text-text-primary outline-none placeholder:text-text-muted" onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} />
         <div className="mt-2 flex items-center justify-between"><button type="button" onClick={() => void loadSources()} className={action} aria-expanded={sourcesOpen}><Paperclip size={14} />{attachment || pending.length ? 'Context attached' : 'Context'}</button><div className="flex items-center gap-3"><span className="hidden text-[11px] text-text-muted sm:inline">{busy ? 'Work in progress · saved as it runs' : 'Enter to send · Shift + Enter for a new line'}</span><button type="submit" aria-label="Send message" disabled={!draft.trim() || busy} className="flex h-9 w-9 items-center justify-center rounded-control bg-brand-teal text-white hover:bg-brand-teal-dark disabled:opacity-40"><ArrowUp size={18} /></button></div></div>
       </form>
     </div>
 
+    </div>
     </div>
     </div>
   </div>;

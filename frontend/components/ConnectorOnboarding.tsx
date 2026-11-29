@@ -1,4 +1,5 @@
 'use client';
+import { LoadingSkeleton } from '@/components/shell/WorkspaceStates';
 import { SourceVerificationPanel } from '@/components/SourceVerificationPanel';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
@@ -202,7 +203,7 @@ export function ConnectorOnboarding({ embedded = false }: { embedded?: boolean }
       {guideOpen && <ConnectionSetupGuide step={guideStep} onClose={closeGuide} />}
       {error && <div className="setup-message error" role="alert">{error} {!catalog && <button className="setup-text-link" data-guide="setup-unavailable" onClick={load}>Try again</button>}</div>}
       {notice && <div className="setup-message" role="status">{notice}</div>}
-      {loading ? <p role="status" className="setup-loading"><Loader2 className="animate-spin" size={20}/> Loading your workspace and available connections…</p> : <>
+      {loading ? <LoadingSkeleton label="Loading available connections" /> : <>
       {guided && me && <GuidedConnection key={`${guided.product.product}:${guided.existing?.connector_id ?? 'new'}`} product={guided.product} me={me} existing={guided.existing} taken={items.map(c => c.connector_id)} onStep={onGuidedStep} onChanged={refresh} onExit={closeGuided} onVerify={cid => { closeGuided(); setVerificationId(cid); window.setTimeout(() => document.getElementById('source-verification')?.scrollIntoView({ behavior: setupScrollBehavior(), block: 'start' }), 300); }} />}
       {!guided && stage === 0 && !advanced && <><h2>Connect a system</h2><p className="setup-subtitle">Pick where your data lives. You&rsquo;ll sign in, choose what to collect and check a sample before any data is collected.</p>
         <label className="source-catalog-search"><Database size={15}/><input data-guide="setup-source-search" aria-label="Search systems" type="search" placeholder="Find a system…" value={sourceQuery} onChange={e => setSourceQuery(e.target.value)}/></label>

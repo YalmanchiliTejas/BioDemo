@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ArrowRight, ChartLine, ClipboardList, Database, Download, FlaskConical, FolderKanban, FolderOpen, MessageSquare, PackageCheck, Radar, type LucideIcon } from 'lucide-react';
+import { LoadingSkeleton } from '@/components/shell/WorkspaceStates';
 import { DESTINATIONS, type ICONS, type OverviewComponent, type OverviewModel, type Tone } from '@/lib/overview-views';
 
 /** The registered pieces an overview is built from. The A2UI surface and the plain fallback both render these. */
@@ -21,7 +22,8 @@ export function SummaryCardView({ icon, title, about, href, value, status, tone 
   const target = (DESTINATIONS as readonly string[]).includes(href) ? href : '/dashboard/';
   return <Link href={target} className="summary-card" data-guide="overview-summary" data-tone={state} aria-busy={state === 'loading' || undefined}>
     <span className="summary-card-head"><span className="summary-card-icon" aria-hidden><Icon size={16} strokeWidth={1.75} /></span><strong>{title}</strong><ArrowRight size={15} className="summary-card-arrow" aria-hidden /></span>
-    {(value || status) && <span className="summary-card-figure">{value && <b>{value}</b>}{status && <span>{status}</span>}</span>}
+    {state === 'loading' ? <LoadingSkeleton label={`Loading ${title.toLowerCase()}`} compact />
+      : (value || status) && <span className="summary-card-figure">{value && <b>{value}</b>}{status && <span>{status}</span>}</span>}
     <span className="summary-card-about">{about}</span>
   </Link>;
 }

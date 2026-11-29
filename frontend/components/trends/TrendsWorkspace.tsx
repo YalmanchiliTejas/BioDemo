@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, PackageCheck } from 'lucide-react';
+import { EmptyState, LoadingSkeleton } from '@/components/shell/WorkspaceStates';
 import { WorkspacePageHeader } from '@/components/shell/WorkspacePageHeader';
 import { Button, Callout, Pill, table } from '@/components/ui';
 import { cn } from '@/lib/cn';
@@ -166,13 +167,10 @@ export function TrendsWorkspace() {
     <WorkspacePageHeader title="Trends" description="Any accepted value from your deliveries, across batches and over process time. Choose a parameter; nothing here waits on the assistant."
       actions={catalogue?.parameters.length ? <><Link href={workbenchHref} className="chrome-button" data-testid="open-in-workbench">Open in workbench</Link><Link href="/export/" onClick={handOff} className="chrome-button primary"><Download size={15} />Export</Link></> : undefined} />
     {error && <Callout tone="critical" title="Trends could not be loaded" className="mb-4">{error}</Callout>}
-    {!catalogue && !error && <p role="status" className="py-10 text-center text-sm text-text-secondary">Loading accepted values…</p>}
-    {catalogue && !catalogue.parameters.length && <section className="rounded-2xl border border-border-hairline bg-white px-6 py-12 text-center">
-      <span className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-surface-secondary text-text-tertiary"><PackageCheck size={20} /></span>
-      <h2 className="text-[17px] font-medium text-ink">No accepted values yet</h2>
-      <p className="mx-auto mt-1 max-w-md text-[13px] text-text-secondary">Trends are drawn from values that have been checked against their source. Add a delivery, confirm what its columns mean, and its batches appear here.</p>
-      <div className="mt-4 flex justify-center gap-2"><Link href="/cmo/" className="chrome-button primary">Go to deliveries</Link><Link href="/dashboard/" className="chrome-button">Workspace overview</Link></div>
-    </section>}
+    {!catalogue && !error && <LoadingSkeleton label="Loading accepted values" />}
+    {catalogue && !catalogue.parameters.length && <EmptyState icon={PackageCheck} title="No accepted values yet"
+      description="Trends use values that have been checked against their source. Add a delivery and review its mappings to plot its batches."
+      action={<><Link href="/cmo/" className="chrome-button primary">Go to deliveries</Link><Link href="/dashboard/" className="chrome-button">Workspace overview</Link></>} />}
     {catalogue && !!catalogue.parameters.length && <>
       <div className="mb-4 flex flex-wrap items-end gap-x-4 gap-y-2">
         <label className="flex flex-col gap-1 text-[11px] font-medium uppercase tracking-wide text-text-tertiary">Parameter
@@ -189,7 +187,7 @@ export function TrendsWorkspace() {
       </div>
 
       {info && info.units.length > 1 && <Callout tone="warning" title="This parameter is recorded in more than one unit" className="mb-4">Batches in {unitOf(info.units)} share these charts. Compare only batches with the same unit; the table below shows each batch&apos;s unit.</Callout>}
-      {!current && !error && <p role="status" className="py-10 text-center text-sm text-text-secondary">Loading {parameterLabel(parameter)}…</p>}
+      {!current && !error && <LoadingSkeleton label={`Loading ${parameterLabel(parameter)}`} />}
       {current && !shown.length && <Callout tone="info" title="No batches match these filters">Clear a filter or tick a batch in the table to bring it back.</Callout>}
 
       {current && !!shown.length && <div className="space-y-4">

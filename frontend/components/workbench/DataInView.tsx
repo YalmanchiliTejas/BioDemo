@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { LoadingSkeleton } from '@/components/shell/WorkspaceStates';
 import Link from 'next/link';
 import { count, deliveryName, fig, sameName, type Dataset, type Profile, type Selection } from '@/lib/workbench';
 import { chip, field, Region } from './parts';
@@ -54,7 +55,7 @@ export function DataInView({ datasets, error, onRetry, selection, onChange, prof
   const scope = scopeOf(datasets ?? [], profiles, selection);
   if (error) return <Region number={1} id="data" title="Data in view"><div role="alert" className="rounded-control bg-status-warning-bg p-3 text-xs leading-5">The deliveries for this site could not be read. {error}
     <button type="button" onClick={onRetry} className="ml-2 font-medium text-brand-teal underline">Try again</button></div></Region>;
-  if (!datasets || !selection) return <Region number={1} id="data" title="Data in view"><p role="status" className="py-4 text-xs text-text-tertiary">Reading the deliveries for this site…</p></Region>;
+  if (!datasets || !selection) return <Region number={1} id="data" title="Data in view"><LoadingSkeleton label="Reading deliveries for this site" /></Region>;
   if (!datasets.length && !selection.dataset_ids.length) return <Region number={1} id="data" title="Data in view"><div className="rounded-control bg-surface-secondary p-4 text-xs leading-5 text-text-secondary" data-testid="no-deliveries">
     <p className="text-sm font-medium text-text-primary">No deliveries to work with yet</p>
     <p className="mt-1 max-w-xl">The workbench reads the batch values in your CDMO deliveries. A delivery appears here once its file has been added under Deliveries and its values have been checked against the source, or while that review is still under way.</p>

@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import { useEffect, useState, type FormEvent } from 'react';
 import { Check, Loader2, Pencil, Plus, RotateCcw, X } from 'lucide-react';
 import { workButton } from '@/components/process/AssistantTaskWork';
@@ -79,10 +81,11 @@ function AddStepForm({ work }: { work: Work }) {
   }
   return <form onSubmit={add} aria-label="Add a step" className="mt-4 border-t border-border-hairline pt-3">
     <p className="text-xs font-medium text-text-secondary">Add a step</p>
-    <div className="mt-1.5 flex flex-wrap gap-2">
-      <select aria-label="Kind of step" className={`${field} !mt-0 !w-auto`} value={kind} onChange={e => setKind(e.target.value as StepKind)}>{(Object.keys(STEP_KINDS) as StepKind[]).map(value => <option key={value} value={value}>{STEP_KINDS[value]}</option>)}</select>
-      <input aria-label="Step" className={`${field} !mt-0 min-w-0 flex-1 basis-40`} value={text} maxLength={600} placeholder="What to do next" onChange={e => setText(e.target.value)} />
-      <button type="submit" className={workButton} disabled={busy || !text.trim()}>{busy ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}Add</button></div>
+    <div className="mt-1.5 flex items-center gap-2">
+      <select aria-label="Kind of step" className={`${field} !mt-0 !w-auto shrink-0`} value={kind} onChange={e => setKind(e.target.value as StepKind)}>{(Object.keys(STEP_KINDS) as StepKind[]).map(value => <option key={value} value={value}>{STEP_KINDS[value]}</option>)}</select>
+      <input aria-label="Step" className={`${field} !mt-0 min-w-0 flex-1`} value={text} maxLength={600} placeholder="What to do next" onChange={e => setText(e.target.value)} />
+      <button type="submit" className={`${workButton} shrink-0`} disabled={busy || !text.trim()}>{busy ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}Add</button></div>
+    <p className="mt-2 text-xs text-text-secondary">Enter a step to enable Add. You can plan a step before selecting data.</p>
     {error && <p role="alert" className="mt-1 text-xs text-status-warning">Not added. {error}</p>}
   </form>;
 }
@@ -117,7 +120,7 @@ function ProposeForm({ work, catalog, onCatalog, batches, canCite }: { work: Wor
       {!!sent.proposal.constraints?.length && <><p className="mt-1 text-text-secondary">The reviewer will see these cautions with it:</p><ul className="list-disc pl-4 text-text-secondary">{sent.proposal.constraints.map((line, i) => <li key={i}>{line}</li>)}</ul></>}</div>}
     {error && !open && <p role="alert" className="mb-2 text-xs text-status-warning">{error}</p>}
     {!open && <><button type="button" className={workButton} disabled={!canCite} onClick={() => { setOpen(true); setError(''); }}>Propose an action for review</button>
-      {!canCite && <p className="mt-1 text-[11px] text-text-tertiary">A proposal has to rest on a calculated result. Bring values into view first.</p>}</>}
+      {!canCite && <p className="mt-1 text-[11px] text-text-tertiary">Choose a delivery and parameter in <a href="#workbench-data" className="text-brand-teal underline">Data in view</a> to calculate the result a proposal needs. <Link href="/cmo/" className="text-brand-teal underline">Upload a delivery</Link> if you need data.</p>}</>}
     {open && <form onSubmit={propose} aria-label="Propose an action for review" className="space-y-3 rounded-control bg-surface-secondary p-3 text-xs">
       <p className="text-[13px] font-medium text-text-primary">Propose an action for review</p>
       {loadError && <p role="alert" className="text-status-warning">The list of actions could not be read. {loadError} <button type="button" className="text-brand-teal underline" onClick={() => setAttempt(n => n + 1)}>Try again</button></p>}

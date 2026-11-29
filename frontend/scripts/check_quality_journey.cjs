@@ -54,7 +54,7 @@ const batch = manifest.batch || 'SYN-001', equipment = manifest.equipment || 'SY
      check('impact survives explicit refresh',await page.getByLabel('Impact assessment',{exact:true}).inputValue()==='Saved impact '+key);
      const after=await apiGet(url);check('impact save preserves source-derived candidates',JSON.stringify(after.impact.candidates)===JSON.stringify(before.impact.candidates));
      await page.reload();await page.getByTestId('quality-workspace').waitFor();await page.getByText('Assessment and impact',{exact:true}).click();check('impact survives browser reload',await page.getByLabel('Impact assessment',{exact:true}).inputValue()==='Saved impact '+key);
-     await page.getByLabel('Decision reason').fill('Synthetic assignment');await button('Assign investigation').click();await page.getByTestId('workflow-state').getByText('investigation_assigned',{exact:true}).waitFor();
+     await page.getByLabel('Decision reason').fill('Synthetic assignment');await button('Assign investigation').click();await page.getByTestId('workflow-state').getByText('Investigation Assigned',{exact:true}).waitFor();
      check('impact survives unrelated triage mutation',await page.getByLabel('Impact assessment',{exact:true}).inputValue()==='Saved impact '+key);
      let review=await apiGet(url);review=await post(url+'/transition',{expected_revision:review.revision,transition:'submit_technical',reason:'Impact review'});await post(url+'/transition',{expected_revision:review.revision,transition:'submit_qa',reason:'Technical assessment for QA'});
      await context.clearCookies();await page.evaluate(()=>localStorage.clear());await login('qa@sievance.local',`/quality/?case=${id}`);await page.getByTestId('quality-workspace').waitFor();await page.getByText('Assessment and impact',{exact:true}).click();
@@ -204,7 +204,7 @@ const batch = manifest.batch || 'SYN-001', equipment = manifest.equipment || 'SY
      check(`${legacy.case_id} adopts same identity and associations`,w.case.case_id===legacy.case_id&&w.case.associations.product_id==='SYN-P'&&w.case.associations.material_id==='SYN-M'&&w.case.associations.supplier_id==='SYN-SUP'&&w.case.associations.lot_id==='0007');
      check(`${legacy.case_id} retains pinned original and exact deadline`,w.sources.some(s=>s.ref.id===legacy.source_ref.id&&s.ref.revision===1&&s.current_revision===2)&&w.case.deadline==='2026-12-01T09:30:00+00:00');
      await page.getByText('Assessment and impact',{exact:true}).click();check(`${legacy.case_id} OOS lab controls follow actual classification`,await page.getByLabel('Initial laboratory conclusion',{exact:true}).count()===(legacy.category==='oos'?1:0));
-     await page.getByText('Sources and timeline',{exact:true}).click();await page.getByRole('button',{name:`Inspect evidence · ${legacy.source_ref.id}`,exact:true}).click();await page.getByTestId('source-original').getByText(legacy.original_text,{exact:true}).waitFor();check(`${legacy.case_id} inspects old original bytes through real endpoint`,true);await button('Close source').click();
+     await page.getByText('Sources and timeline',{exact:true}).click();await page.getByRole('button',{name:`Inspect Evidence · ${legacy.source_ref.id}`,exact:true}).click();await page.getByTestId('source-original').getByText(legacy.original_text,{exact:true}).waitFor();check(`${legacy.case_id} inspects old original bytes through real endpoint`,true);await button('Close source').click();
      await page.screenshot({path:path.join(output,`${legacy.case_id}.png`),fullPage:true});
    }
    check('no page exceptions',evidence.errors.length===0);check('no external browser requests',evidence.external_requests.length===0);evidence.status='passed';return;
@@ -243,7 +243,7 @@ const batch = manifest.batch || 'SYN-001', equipment = manifest.equipment || 'SY
  await page.screenshot({path:path.join(output,'workspace-compact.png'),fullPage:true});
  await page.goto(`${base}/signals/?id=${manifest.signal_id}`);const sameCase=page.getByRole('link',{name:'Continue this case in Quality',exact:true});await sameCase.waitFor();check('signal reopens same case',new URL(await sameCase.getAttribute('href'),base).searchParams.get('case')===caseId);await sameCase.click();await page.getByTestId('quality-workspace').waitFor();
  if(!resuming){await page.getByLabel('Decision reason').fill('Prepare local deviation based on observed excursion');await button('Assign investigation').click();await button('Prepare evidence').click();}
- await page.getByText('Sources and timeline',{exact:true}).click();await page.getByTestId('source-row').first().waitFor();await page.getByRole('button',{name:`Inspect evidence · ${manifest.source_ref.id}`,exact:true}).click();
+ await page.getByText('Sources and timeline',{exact:true}).click();await page.getByTestId('source-row').first().waitFor();await page.getByRole('button',{name:`Inspect Evidence · ${manifest.source_ref.id}`,exact:true}).click();
  await page.getByTestId('source-original').getByText(/Synthetic acceptance inputs/).waitFor();
  check('pinned actual original', (await page.getByTestId('source-original').innerText()).includes('scientific_models'));
  const downloadPromise=page.waitForEvent('download');await page.getByRole('button',{name:/Download original revision/}).click();const originalDownload=await downloadPromise;await originalDownload.saveAs(path.join(output,'original-pinned-source'));
@@ -260,7 +260,7 @@ const batch = manifest.batch || 'SYN-001', equipment = manifest.equipment || 'SY
  await button('Save assessment').click();
  }else check('resume retains saved event description',await page.getByLabel('Event description',{exact:true}).inputValue()===`Oxygen fell to 2 mg/L in synthetic batch ${batch}.`);
  await page.getByText('Scientific work and hypotheses',{exact:true}).click();if(!resuming)await button('Run supplied scientific configurations').click();
- await page.getByTestId('science-run').first().waitFor();check('real source-complete science completed', /completed/.test(await page.getByTestId('science-run').first().innerText()));
+ await page.getByTestId('science-run').first().waitFor();check('real source-complete science completed', /completed/i.test(await page.getByTestId('science-run').first().innerText()));
  await page.getByRole('cell',{name:'100',exact:true}).first().waitFor();
  if(!resuming){await page.getByLabel('Hypothesis or follow-up').fill('Transfer limitation remains unconfirmed.');await button('Record hypothesis').click();}await page.getByText('Transfer limitation remains unconfirmed. · hypothesis',{exact:true}).waitFor();
  await page.getByText('Actions and evidence requests',{exact:true}).click();
@@ -276,11 +276,11 @@ const batch = manifest.batch || 'SYN-001', equipment = manifest.equipment || 'SY
  await login('qa@sievance.local',`/quality/?case=${caseId}`);await page.getByTestId('quality-workspace').waitFor();
  await page.getByLabel('Decision reason').fill('Review incomplete material evidence');
  check('QA approval blocked by unresolved evidence with reason supplied',await button('Approve local preparation').isDisabled());
- await page.getByLabel('Decision reason').fill('Obtain calibration certificate before local approval');await button('Return for more evidence').click();await page.getByTestId('workflow-state').getByText('returned',{exact:true}).waitFor();
+ await page.getByLabel('Decision reason').fill('Obtain calibration certificate before local approval');await button('Return for more evidence').click();await page.getByTestId('workflow-state').getByText('Returned',{exact:true}).waitFor();
  await page.getByText('Reviews and activity',{exact:true}).click();await page.getByText('Obtain calibration certificate before local approval',{exact:false}).first().waitFor();
  const exportResponsePromise=page.waitForResponse(r=>r.url().endsWith(`/v1/quality/workspaces/${caseId}/export`));const packageDownloadPromise=page.waitForEvent('download');
  await button('Export local package').click();await page.getByTestId('export-label').waitFor();const exportedPackage=await(await exportResponsePromise).json();const packageDownload=await packageDownloadPromise;await packageDownload.saveAs(path.join(output,'local-pending-package.json'));
- check('local pending handoff label',/pending_external_approval/.test(await page.getByTestId('export-label').innerText()));
+ check('local pending handoff label',/Pending External Approval/.test(await page.getByTestId('export-label').innerText()));
  check('scope and description retained in export',exportedPackage.workspace.assessment.scope===`${batch}, vessel ${equipment}, 10:00–12:00 source time.`&&exportedPackage.workspace.assessment.event_description===`Oxygen fell to 2 mg/L in synthetic batch ${batch}.`);
  check('export retains review history and no external receipt',exportedPackage.workspace.reviews.length>=2&&exportedPackage.external_receipt===null);
  let r=await context.request.get(`${api}/v1/quality/workspaces/${caseId}`,{headers});let w=await r.json();
@@ -298,7 +298,7 @@ const batch = manifest.batch || 'SYN-001', equipment = manifest.equipment || 'SY
    await followup.getByRole('checkbox',{name:`evidence:${manifest.calibration_ref.id}@${manifest.calibration_ref.revision}`,exact:true}).check();await button('Resolve request with selected evidence').click();await button('Record completion with selected evidence').click();
    await page.getByText('Assessment and impact',{exact:true}).click();await page.getByLabel('Limitations',{exact:true}).fill('Calibration original reviewed; conditional calculation remains synthetic and unqualified. Root cause unresolved.');await button('Save assessment').click();
    await page.getByLabel('Decision reason').fill('Resubmit with reviewed calibration and completion evidence');await button('Submit technical review').click();await page.getByLabel('Decision reason').fill('Current evidence technically assessed');await button('Submit QA review').click();
-   await context.clearCookies();await page.evaluate(()=>localStorage.clear());await login('qa@sievance.local',`/quality/?case=${caseId}`);await page.getByTestId('quality-workspace').waitFor();await page.getByLabel('Decision reason').fill('Complete current submission accepted locally only');await button('Approve local preparation').click();await page.getByTestId('workflow-state').getByText('handoff_pending',{exact:true}).waitFor();
+   await context.clearCookies();await page.evaluate(()=>localStorage.clear());await login('qa@sievance.local',`/quality/?case=${caseId}`);await page.getByTestId('quality-workspace').waitFor();await page.getByLabel('Decision reason').fill('Complete current submission accepted locally only');await button('Approve local preparation').click();await page.getByTestId('workflow-state').getByText('Handoff Pending',{exact:true}).waitFor();
    const response=page.waitForResponse(r=>r.url().endsWith(`/v1/quality/workspaces/${caseId}/export`));const download=page.waitForEvent('download');await button('Export local package').click();const final=await(await response).json();await(await download).saveAs(path.join(output,'complete-local-pending-package.json'));
    check('fresh workflow reaches complete local pending handoff',final.workspace.completeness.complete&&final.workspace.workflow.state==='handoff_pending'&&final.external_receipt===null);
    check('returned snapshot survives complete new review',final.workspace.reviews.filter(r=>r.decision==='submitted').length===2&&final.workspace.reviews.some(r=>r.decision==='return'));
