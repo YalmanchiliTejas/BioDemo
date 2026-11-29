@@ -13,7 +13,11 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   useEffect(()=>{
-    if (loading || !signInAvailable()) return;
+    if (loading) return;
+    if (!signInAvailable()) {
+      if (window.location.pathname === '/home/') redirectToSignIn('required');
+      return;
+    }
     if (!userId) { redirectToSignIn('required'); return; }
     let active = true;
     if (!cached('connector:/account')) setReady(false);

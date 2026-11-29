@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { ChevronDown, Download } from 'lucide-react';
 import { eyebrow } from './LyoCharts';
 
@@ -11,6 +11,11 @@ function Expand({title,children}:{title:string;children:ReactNode}) {
 }
 
 export function LyoModelMath() {
+  const sections = useRef<HTMLDivElement>(null);
+  function setAll(open: boolean) {
+    sections.current?.querySelectorAll('details').forEach(section => { section.open = open; });
+  }
+
   return <section id="model-math" aria-labelledby="math-heading" className="mt-14 scroll-mt-6">
     <p className={eyebrow}>Inside the mechanistic model</p>
     <h2 id="math-heading" className="mt-3 font-display text-3xl font-medium tracking-tight">Heat in. Ice out. Every population counts.</h2>
@@ -22,7 +27,11 @@ export function LyoModelMath() {
         ['03 · Reviewable outputs','Last-to-dry time, hottest active vial, capacity margins and applicability cutoff.'],
       ].map(([title,text])=><div key={title} className="border-l-2 border-brand-teal/40 bg-surface py-4 pl-4 pr-3"><h3 className="text-xs font-semibold text-brand-teal">{title}</h3><p className="mt-2 text-xs leading-5 text-text-secondary">{text}</p></div>)}
     </div>
-    <div className="space-y-3">
+    <div className="mb-4 flex flex-wrap gap-2">
+      <button type="button" aria-controls="technical-sections" onClick={() => setAll(true)} className="rounded-control border border-border-strong bg-surface px-3 py-2 text-xs font-medium hover:border-brand-teal">Expand all</button>
+      <button type="button" aria-controls="technical-sections" onClick={() => setAll(false)} className="rounded-control border border-border-strong bg-surface px-3 py-2 text-xs font-medium hover:border-brand-teal">Collapse all</button>
+    </div>
+    <div ref={sections} id="technical-sections" className="space-y-3">
       <Expand title="01 — The coupled heat and mass balances">
         <p>For population <i>i</i>, let <i>mᵢ</i> be ice mass per vial and <i>Tᵢ</i> its lumped thermal-node temperature. The population weight <i>wᵢ</i> is the fraction of vials it represents, with ∑wᵢ = 1.</p>
         <Equation label="Ice balance: d m i over d t equals minus sublimation mass rate i">dmᵢ/dt = −ṁᵢ</Equation>

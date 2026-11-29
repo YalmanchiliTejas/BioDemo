@@ -79,13 +79,13 @@ export default function SignInPage() {
       <div className="auth-story-foot"><ShieldCheck size={20}/><span>Your systems stay the source of truth.<br />You stay in control of access.</span></div>
       <div className="brand-ribbon" aria-hidden="true"/>
     </section>
-    <main className="auth-main"><Link href="/" className="auth-overview">Product overview ↗</Link>
+    <main className="auth-main"><Link href="/" className="auth-overview">Product overview</Link>
       <div className="auth-form-wrap"><p className="setup-eyebrow">WELCOME TO SIEVANCE</p><h2>Good to have you here.</h2>
         <p className="setup-subtitle">Sign in to your workspace to continue.</p>
         {local && !signedIn && <LocalLoginHint info={testAccounts} onPick={value => { setEmail(value); setError(''); }}/>}
         {error && <div className="setup-message error" role="alert">{error}</div>}
         {notice && <div className="setup-message" role="status">{notice}</div>}
-        {loading ? <p role="status">Checking your session…</p> : !configured ? <div className="setup-message"><strong>{authMode() === 'development' ? 'Local development workspace' : 'Sign-in needs configuration'}</strong><p>Account sign-in is not configured here. Your administrator must configure the Supabase project URL and public key, then rebuild the frontend.</p><Link className="setup-primary" href="/onboarding/start/">Configure data connections <ArrowRight size={17}/></Link><Link className="setup-text-link" href="/cmo/">Explore the demo workspace</Link></div> : signedIn ? <div className="auth-fields"><p>Signed in as <strong>{signedIn}</strong></p><button className="setup-primary" onClick={proceed} disabled={busy !== null}>Continue to workspace <ArrowRight size={17}/></button><button className="setup-text-link" disabled={busy !== null} onClick={async () => { setBusy('sign-in'); setError(''); try {
+        {loading ? <p role="status">Checking your session…</p> : !configured ? <div className="setup-message"><strong>{authMode() === 'development' ? 'Local development workspace' : 'Sign-in needs configuration'}</strong><p>Account sign-in is not configured here. Your administrator must configure the Supabase project URL and public key, then rebuild the frontend.</p><Link className="setup-primary" href="/onboarding/start/">Configure data connections <ArrowRight size={17}/></Link></div> : signedIn ? <div className="auth-fields"><p>Signed in as <strong>{signedIn}</strong></p><button className="setup-primary" onClick={proceed} disabled={busy !== null}>Continue to workspace <ArrowRight size={17}/></button><button className="setup-text-link" disabled={busy !== null} onClick={async () => { setBusy('sign-in'); setError(''); try {
             await signOut();
         }
         catch (err) {
@@ -99,7 +99,8 @@ export default function SignInPage() {
           {!local && <button type="button" className="auth-forgot" disabled={busy !== null} onClick={reset}>{busy === 'reset' ? 'Sending link…' : 'Forgot password?'}</button>}
           <button type="submit" className="setup-primary" disabled={busy !== null}>{busy === 'sign-in' ? <><Loader2 size={17} className="animate-spin"/> Signing in…</> : <>Sign in <ArrowRight size={17}/></>}</button>
         </form>}
-        {!local && <p className="auth-invite">New to Sievance? <Link href="/sign-up/" className="text-brand-teal underline">Create an account</Link> or <Link href="/demo/" className="text-brand-teal underline">try a demo workspace</Link><br />Joining a team? Ask its administrator to grant access after you register.</p>}
+        <Link href="/demo/" className="setup-secondary mt-3 w-full text-center hover:bg-surface-secondary">Try demo workspace — no account required <ArrowRight size={17} className="shrink-0" /></Link>
+        {!local && <p className="auth-invite">New to Sievance? <Link href="/sign-up/" className="text-brand-teal underline">Create an account</Link><br />Joining a team? Ask its administrator to grant access after you register.</p>}
       </div><footer className="auth-footer"><ShieldCheck size={15}/> {local ? 'Local test accounts are synthetic and exist only on your development API.' : 'Access follows your organization’s permissions.'}</footer>
     </main>
   </div>;

@@ -21,6 +21,7 @@ from ..flows import node_order
 from ..gateway import TaskRequest
 from ..ids import iso, new_id, parse_iso, utc_now
 from ..latency import ANSWER_TARGET_SECONDS
+from ..observability import instrument_tool, instrument_turn
 from ..store import ConflictError, LeaseError, NotFoundError
 from .conversation_schemas import (BioForecast, ChatDecision, ChatPipelineSpec, ChoForecast, Compare, ConversationIn, ConversationUpdate,
     DemoCase, DemoInputs, MessageIn, PlanId, ResultId, Variant, WorkspaceSearch, WorkspaceRead, WorkspaceProposal,

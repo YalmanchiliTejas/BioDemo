@@ -345,6 +345,7 @@ def test_the_model_sees_the_whole_delivery_summary_with_every_value(p):
 def test_the_improvement_corpus_keeps_what_the_harness_needs(p, monkeypatch):
     """Per demo turn: what the model saw (to replay it), harness version, scenario, steps, and the visitor's notes."""
     from src.lifesci.demo_scenarios import SCENARIOS
+    from src.lifesci.process_engineering.tool_loop import HARNESS
     from tests.lifesci.test_engineering_conversation import fake_planner
     monkeypatch.delenv('ASSISTANT_LOOP', raising=False)  # demo workspaces use the tool loop by default
     t = p.demo.provision('anon-corpus', 'qa', True)['tenant_id']
@@ -364,7 +365,7 @@ def test_the_improvement_corpus_keeps_what_the_harness_needs(p, monkeypatch):
     p.demo.snapshot_workspace(t)
     item = p.store.read().require(CORPUS, 'demo_transcript', f"{t}:{thread['id']}").state
     saved = item['turns'][0]
-    assert saved['harness'] == 'tool-loop-v1' and saved['scenario_id'] == 'qa-triage'
+    assert saved['harness'] == HARNESS and saved['scenario_id'] == 'qa-triage'
     assert [s['task_kind'] for s in saved['steps']] == ['workspace_read', 'remember']
     roles = [m['role'] for m in saved['model_transcript']]
     assert roles[0] == 'user' and 'tool' in roles and roles[-1] == 'assistant'

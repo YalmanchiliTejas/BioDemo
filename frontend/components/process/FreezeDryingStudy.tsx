@@ -1,12 +1,20 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { ArrowDown, ArrowDownToLine, ArrowRight, ChevronDown, ExternalLink } from 'lucide-react';
 import data from '@/data/lyo-study.json';
-import { agentArms, Bars, BudgetChart, Figure, format, OutcomeChart, TemperatureChart, eyebrow, type Cohort, type Task } from './LyoCharts';
+import { agentArms, Bars, BudgetChart, Figure, format, OutcomeChart, eyebrow, type Cohort, type Task } from './LyoCharts';
 import { LyoModelMath } from './LyoModelMath';
+import { DecisionTemperatureChart } from './DecisionTemperatureChart';
 
 const base='/case-study-results/freeze-drying/';
+const followup = data.cohorts.sensitivity.groups;
+const outcomes = [
+  { key: 'completed', label: 'Valid submissions' },
+  { key: 'feasible_selections', label: 'Feasible choices' },
+  { key: 'unsafe_selections', label: 'Unsafe choices' },
+] as const;
 
 export default function FreezeDryingStudy() {
   const [cohort,setCohort]=useState<Cohort>('sensitivity');
@@ -19,11 +27,27 @@ export default function FreezeDryingStudy() {
   return <article data-testid="freeze-drying-study">
     <header className="border-b border-border-strong pb-8">
       <div className="flex flex-wrap items-center gap-2 text-[11px]"><span className="rounded-full border border-brand-teal/20 bg-brand-teal-light px-3 py-1 font-medium text-brand-teal">Freeze-drying</span><span className="text-text-secondary">{data.date} · {data.classification}</span></div>
-      <div className="mt-6 grid gap-7 lg:grid-cols-[1.5fr_1fr] lg:items-end">
-        <div><h1 className="max-w-2xl font-display text-4xl font-medium leading-[1.12] tracking-[-.04em] sm:text-5xl">A physical model.<br/>More usable decisions.</h1><p className="mt-5 max-w-xl text-base leading-7 text-text-secondary">Giving the agent a prepared freeze-drying model helped it produce more feasible recommendations in our synthetic experiments. It did not eliminate unsafe suggestions.</p></div>
-        <div className="border-l-2 border-brand-teal pl-5" data-testid="lyo-headline"><p className="text-xs text-text-secondary">Feasible choices · follow-up protocol</p><div className="mt-3 flex items-baseline gap-4"><span className="font-display text-4xl tabular-nums text-text-tertiary">{data.cohorts.sensitivity.groups.A.all.feasible_selections}<span className="text-lg">/12</span></span><ArrowRight size={24} className="self-center text-text-tertiary"/><strong className="font-display text-6xl font-medium tracking-tight tabular-nums text-brand-teal">{data.cohorts.sensitivity.groups.C.all.feasible_selections}<span className="text-2xl">/12</span></strong></div><p className="mt-3 text-xs leading-5 text-text-secondary">Agent → agent + revised model<br/>Same six cases, two tasks per case.</p></div>
+      <div className="mt-6 grid gap-7 lg:grid-cols-[1.2fr_1fr] lg:items-center">
+        <div><h1 className="max-w-2xl font-display text-4xl font-medium leading-[1.12] tracking-[-.04em] sm:text-5xl">A physical model.<br/>More usable decisions.</h1><p className="mt-5 max-w-xl text-base leading-7 text-text-secondary">In the synthetic follow-up, the agent made more feasible recommendations with the prepared freeze-drying model. Both arms still made an unsafe choice.</p></div>
+        <div className="rounded-xl border border-border-hairline bg-surface p-4 sm:p-5" data-testid="lyo-headline">
+          <p className={eyebrow}>30-second takeaway</p>
+          <table className="mt-2 w-full text-left text-xs leading-5">
+            <caption className="pb-2 text-left text-text-secondary">Follow-up · same six cases, two tasks per case</caption>
+            <thead><tr className="border-b border-border-strong">
+              <th scope="col" className="py-2 pr-2">Outcome</th>
+              {agentArms.map(arm => <th key={arm.key} scope="col" className="py-2 pl-2 text-right">{arm.label}</th>)}
+            </tr></thead>
+            <tbody>{outcomes.map(outcome => <tr key={outcome.key} className="border-b border-border-hairline last:border-0">
+              <th scope="row" className="py-2 pr-2 font-medium">{outcome.label}</th>
+              {agentArms.map(arm => {
+                const armResults = followup[arm.key].all;
+                return <td key={arm.key} className="py-2 pl-2 text-right tabular-nums">{armResults[outcome.key]}/{armResults.planned}</td>;
+              })}
+            </tr>)}</tbody>
+          </table>
+        </div>
       </div>
-      <p className="mt-6 border-t border-border-hairline pt-4 text-xs leading-5 text-text-secondary"><strong className="font-semibold text-amber-800">One unsafe choice in each follow-up arm.</strong> Shared-physics simulation; real manufacturing benefit is unproven.</p>
+      <p className="mt-6 border-t border-border-hairline pt-4 text-xs leading-5 text-text-secondary"><strong className="font-semibold text-amber-800">One unsafe choice in each follow-up arm.</strong> The simulation shares physical assumptions with the model. Real manufacturing benefit is unproven.</p>
       <p className="mt-3 max-w-3xl text-xs leading-5 text-text-secondary">The headline uses a post-hoc motivated follow-up on reused cases. Budget, wall time and final-turn submission policy changed together.</p>
     </header>
     <nav aria-label="Freeze-drying study sections" className="my-6 flex flex-wrap gap-x-6 gap-y-3 text-xs font-medium text-text-secondary">{[['results','Results'],['budget','Budget sensitivity'],['decision-example','A decision in detail'],['model-math','Model & mathematics'],['evidence','Evidence & downloads']].map(([id,label])=><a key={id} href={`#${id}`} className="hover:text-brand-teal hover:underline">{label}</a>)}</nav>
@@ -48,7 +72,19 @@ export default function FreezeDryingStudy() {
 
     <section id="budget" className="mt-12 scroll-mt-6" aria-labelledby="budget-heading"><p className={eyebrow}>Checking the comparison itself</p><h2 id="budget-heading" className="mb-5 mt-2 font-display text-2xl font-medium tracking-tight">More time changes the story</h2><Figure title="Same six cases. A changed workflow." description="Completed submissions across both tasks, out of 12 per arm. This chart always uses the same six-case subset." note="The no-model-tool completion gap narrowed. More calls, more wall time and a submission-only final turn changed together; this cannot isolate a pure budget effect. One run per arm is exploratory evidence."><div className="mb-2 flex flex-wrap gap-5 text-xs text-text-secondary">{agentArms.map(a=><span key={a.key}><i className="mr-2 inline-block h-2.5 w-2.5 rounded-full" style={{background:a.color}}/>{a.label}</span>)}</div><div className="mx-auto max-w-2xl"><BudgetChart/></div></Figure></section>
 
-    <section id="decision-example" className="mt-12 scroll-mt-6" aria-labelledby="example-heading"><p className={eyebrow}>One decision, opened up</p><h2 id="example-heading" className="mt-2 font-display text-2xl font-medium tracking-tight">A tiny nominal margin changed the proposal</h2><p className="mb-5 mt-3 max-w-2xl text-sm leading-6 text-text-secondary">The revised model predicted only 0.018°C of margin on KEEP. The agent chose a slower shelf schedule with about 1.05°C of predicted margin. The hidden simulation found that choice feasible.</p><Figure title="The hottest vial still drying" description="Hidden reference trajectories for an illustrative primary-study case. These are simulated outcomes, not measured temperatures or model forecasts." note="Case LYO-8f799557ef was selected after scoring to explain a decision. KEEP crosses the limit at 30.5 h. The chosen alternative finishes at 40.08 h versus 37.28 h for KEEP. The reference shares physical assumptions with the predictor."><div className="mb-5 flex flex-wrap gap-5 text-xs text-text-secondary"><span><i className="mr-2 inline-block h-2 w-5 bg-slate-500"/>KEEP · planned shelf schedule</span><span><i className="mr-2 inline-block h-2 w-5 bg-brand-teal"/>Chosen · shelf −22°C from 6 h</span></div><TemperatureChart/><a href={base+'illustrative-case.json'} download className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-brand-teal hover:underline"><ArrowDownToLine size={14}/>Read the saved submissions and reference outcomes</a><div className="mt-5 grid gap-4 border-t border-border-hairline pt-4 sm:grid-cols-2"><div><p className="text-xs font-semibold">The useful behavior</p><p className="mt-1 text-xs leading-5 text-text-secondary">The agent traded completion time for a larger nominal temperature margin. The fastest nominal model-only choice failed the hidden constraint.</p></div><div><p className="text-xs font-semibold text-amber-800">The explanation still had a flaw</p><p className="mt-1 text-xs leading-5 text-text-secondary">Its ±4–6 h uncertainty estimate was unsupported. Normalized calibration RMS is not a temperature error in °C. A feasible choice does not validate the reasoning.</p></div></div></Figure></section>
+    <section id="decision-example" className="mt-12 scroll-mt-6" aria-labelledby="example-heading">
+      <p className={eyebrow}>One decision, opened up · LYO-8f799557ef</p>
+      <h2 id="example-heading" className="mt-2 font-display text-2xl font-medium tracking-tight">A tiny nominal margin changed the proposal</h2>
+      <p className="mb-5 mt-3 max-w-2xl text-sm leading-6 text-text-secondary">The revised model predicted only 0.018°C of margin on KEEP. The agent chose a slower shelf schedule with about 1.05°C of predicted margin. The hidden simulation found that choice feasible.</p>
+      <Figure title="The hottest vial still drying" description="Hidden reference trajectories for an illustrative primary-study case. The chart shows simulated reference outcomes. The margins above come from the agent’s model." note="Case LYO-8f799557ef was selected after scoring to explain a decision. KEEP crosses the limit at 30.5 h. The chosen alternative finishes at 40.08 h versus 37.28 h for KEEP. The reference shares physical assumptions with the predictor. Margins in the chart use the hottest saved sample.">
+        <DecisionTemperatureChart />
+        <a href={base+'illustrative-case.json'} download className="mt-3 flex w-fit items-center gap-2 text-xs font-semibold text-brand-teal hover:underline"><ArrowDownToLine size={14} className="shrink-0" />Read the saved submissions and reference outcomes</a>
+        <div className="mt-5 grid gap-4 border-t border-border-hairline pt-4 sm:grid-cols-2">
+          <div><p className="text-xs font-semibold">The decision trade-off</p><p className="mt-1 text-xs leading-5 text-text-secondary">The agent traded completion time for a larger nominal temperature margin. The fastest nominal model-only choice failed the hidden constraint.</p></div>
+          <div><p className="text-xs font-semibold text-amber-800">Unsupported uncertainty</p><p className="mt-1 text-xs leading-5 text-text-secondary">Its ±4–6 h uncertainty estimate was unsupported. Normalized calibration RMS is dimensionless. A feasible choice does not validate the reasoning.</p></div>
+        </div>
+      </Figure>
+    </section>
 
     <LyoModelMath/>
 
@@ -62,6 +98,13 @@ export default function FreezeDryingStudy() {
       ].map(([file,label])=><a key={file} href={base+file} download className="flex items-center justify-between gap-4 border-b border-border-hairline py-4 text-xs font-medium text-text-secondary hover:text-brand-teal">{label}<ArrowDownToLine size={16} className="shrink-0"/></a>)}</div>
       <p className="mt-5 text-xs leading-6 text-text-secondary">The complete reports retain the original-model arm and other controls. <a href={base+'primary-report.md'} className="font-medium text-brand-teal underline">Primary report</a> · <a href={base+'sensitivity-report.md'} className="font-medium text-brand-teal underline">Follow-up report</a> · <a href="https://github.com/YalmanchiliTejas/BioDemo/issues/1" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-brand-teal underline">Frozen protocols & research record <ExternalLink size={12}/></a></p>
       <div className="mt-8 border-y border-border-strong py-6"><h3 className="text-sm font-semibold">The next test: independent laboratory transfer data</h3><p className="mt-2 max-w-3xl text-sm leading-6 text-text-secondary">Characterize source and receiving equipment, hold receiving runs out of calibration, and freeze decision criteria before unblinding. Measure prediction error, missed warnings, false alarms, unsafe suggestions and engineering review time. Real manufacturing benefit remains an open question.</p></div>
+    </section>
+    <section className="mt-10 flex flex-wrap items-center justify-between gap-5 rounded-xl border border-brand-teal/30 bg-brand-teal-light p-5 sm:p-7">
+      <div>
+        <h2 className="font-display text-xl font-medium">Explore this workflow in the live demo</h2>
+        <p className="mt-2 text-sm leading-6 text-text-secondary">Try the freeze-drying preview in the guided tour and inspect how evidence reaches human review.</p>
+      </div>
+      <Link href="/demo/" className="inline-flex items-center gap-2 rounded-control bg-brand-teal px-4 py-3 text-sm font-medium text-white hover:bg-brand-teal-dark">Open the demo <ArrowRight size={16} /></Link>
     </section>
   </article>;
 }

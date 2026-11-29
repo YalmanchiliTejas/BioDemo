@@ -17,6 +17,7 @@ Operator = Literal['model_library_catalog','model_library_configure','model_libr
 
 class ConversationIn(StrictModel):
     site_id: str = Field(default='NF1', min_length=1, max_length=100)
+    mission_id: str | None = Field(default=None, min_length=1, max_length=100)
 
 class ConversationUpdate(StrictModel):
     title: str | None = Field(default=None, min_length=1, max_length=90)

@@ -157,7 +157,7 @@ def instrument_retrieval(method):
     @wraps(method)
     def wrapped(self, ctx, thread, **kwargs):
         with self.p.telemetry.observation('workspace.' + method.__name__, metadata={
-            'mission_id': thread['mission_id'], 'session_id': thread['id'],
+            'mission_id': thread.get('mission_id'), 'session_id': thread.get('id'),
             'tenant_id': ctx.tenant_id, 'site_id': thread['site_id']}, input=kwargs) as event:
             result = method(self, ctx, thread, **kwargs)
             event['output'] = result

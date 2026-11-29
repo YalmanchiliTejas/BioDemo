@@ -62,21 +62,41 @@ export function BudgetChart() {
   </svg>;
 }
 
-export function TemperatureChart() {
-  const x=(h:number)=>52+h/42*566;
-  const y=(t:number)=>220-(t+46)/20*190;
-  function path(series:{time_h:number;temperature_c:number|null}[]) {
-    let active=false;
-    return series.map(p=>{if(p.temperature_c===null){active=false;return '';}const d=`${active?'L':'M'}${x(p.time_h).toFixed(2)},${y(p.temperature_c).toFixed(2)}`;active=true;return d;}).join(' ');
-  }
-  return <svg viewBox="0 0 650 285" className="w-full" role="img" aria-label="Illustrative hidden synthetic outcome: the hottest active vial crosses minus28 degrees Celsius on KEEP at30.5 hours. The selected minus22-degree shelf alternative stays below the limit and completes at40.08 hours. Early observations end at6 hours.">
-    <rect x={x(0)} y="30" width={x(6)-x(0)} height="190" fill="#f1f5f9"/>
-    {[-45,-40,-35,-30].map(t=><g key={t}><path d={`M52 ${y(t)}H618`} stroke="#e2e8f0"/><text x="41" y={y(t)+4} textAnchor="end" fontSize="10" fill="#64748b">{t}</text></g>)}
-    {[0,6,12,24,36,42].map(h=><text key={h} x={x(h)} y="242" textAnchor="middle" fontSize="10" fill="#64748b">{h}</text>)}
-    <path d={`M52 ${y(-28)}H618`} stroke="#b45309" strokeDasharray="5 4"/><text x="617" y={y(-28)-8} textAnchor="end" fill="#92400e" fontSize="10">−28°C critical limit</text>
-    <path d={path(data.example.series.keep)} fill="none" stroke="#64748b" strokeWidth="2.5"/>
-    <path d={path(data.example.series.warm)} fill="none" stroke="#0e7490" strokeWidth="2.5"/>
-    <text x="52" y="18" fontSize="10" fill="#64748b">Hottest still-drying population (°C)</text><text x="335" y="266" textAnchor="middle" fontSize="11" fill="#64748b">Elapsed time (hours)</text>
-    <path d={`M${x(6)} 30V220`} stroke="#94a3b8" strokeDasharray="3 3"/><text x={x(6)+7} y="201" fontSize="9" fill="#64748b">Observation cutoff</text>
+export type TemperaturePoint = { time_h: number; temperature_c: number | null };
+
+export function TemperatureChart({ label, points, color, lastHour, criticalTemperature, observationCutoff }: {
+  label: string;
+  points: TemperaturePoint[];
+  color: string;
+  lastHour: number;
+  criticalTemperature: number;
+  observationCutoff: number;
+}) {
+  const x = (hour: number) => 32 + hour / lastHour * 352;
+  const y = (temperature: number) => 155 - (temperature + 46) / 20 * 119;
+  let penDown = false;
+  const trajectory = points.map(point => {
+    if (point.temperature_c === null) {
+      penDown = false;
+      return '';
+    }
+    const command = penDown ? 'L' : 'M';
+    penDown = true;
+    return `${command}${x(point.time_h).toFixed(2)},${y(point.temperature_c).toFixed(2)}`;
+  }).join(' ');
+  const ticks = Array.from({ length: 4 }, (_, index) => Math.round(lastHour * index / 3));
+  return <svg viewBox="0 0 400 194" className="w-full" role="img" aria-label={`Hottest still-drying population on the ${label} schedule. Synthetic reference outcome with a ${criticalTemperature}°C critical limit.`}>
+    <rect x={x(0)} y="36" width={x(observationCutoff) - x(0)} height="119" fill="#f1f5f9" />
+    <text x="32" y="14" fontSize="11" fill="#475569">Hottest still-drying population (°C)</text>
+    {[-45, -40, -35, -30].map(temperature => <g key={temperature}>
+      <path d={`M32 ${y(temperature)}H384`} stroke="#e2e8f0" />
+      <text x="25" y={y(temperature) + 4} textAnchor="end" fontSize="11" fill="#475569">{temperature}</text>
+    </g>)}
+    {ticks.map(hour => <text key={hour} x={x(hour)} y="172" textAnchor="middle" fontSize="11" fill="#475569">{hour}</text>)}
+    <path d={`M32 ${y(criticalTemperature)}H384`} stroke="#b45309" strokeDasharray="5 4" />
+    <text x="384" y={y(criticalTemperature) - 7} textAnchor="end" fill="#92400e" fontSize="11">−{Math.abs(criticalTemperature)}°C critical limit</text>
+    <path d={`M${x(observationCutoff)} 36V155`} stroke="#94a3b8" strokeDasharray="3 3" />
+    <path d={trajectory} fill="none" stroke={color} strokeWidth="2.5" />
+    <text x="208" y="191" textAnchor="middle" fontSize="11" fill="#475569">Elapsed time (hours)</text>
   </svg>;
 }

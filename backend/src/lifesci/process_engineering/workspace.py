@@ -10,6 +10,7 @@ from ...manufacturing_data.knowledge import canonical
 from ..evidence import STATUS_CURRENT, EvidenceRef
 from ..cmo_datasets import CLASSIFICATION as DATASET, summarize
 from ..ids import iso, parse_iso
+from ..observability import instrument_retrieval
 
 KINDS = ('case', 'evidence', 'batch', 'sample', 'procedure_instance', 'claim',
          'proposal', 'physical_analysis_context', 'physical_model_dataset', 'physical_model_checkpoint', 'physical_interval_calibration', 'physical_analysis_result', 'process_simulation', 'engineering_chat_turn', 'deviation_signal', 'specification', 'assistant_alarm', 'assistant_work_request')

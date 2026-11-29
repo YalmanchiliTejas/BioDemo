@@ -62,13 +62,13 @@ export default function LandingPage() {
       <Nav />
       <main className="relative z-10 bg-canvas">
         <HeroTour />
-        <UsesRoll />
-        <Problem />
         <Platform />
-        <Physics />
         <RealData />
+        <UsesRoll />
+        <Physics />
         <CaseStudies />
         <How />
+        <Problem />
         <Systems />
         <Closing />
       </main>

@@ -2,9 +2,12 @@
 
 import { useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Atom, Check, CircleDashed, ClipboardCheck, Database, GitCompareArrows, PenLine, TriangleAlert, X } from 'lucide-react';
+import { ArrowRight, Atom, Check, ChevronDown, CircleDashed, ClipboardCheck, Database, Download, GitCompareArrows, PenLine, TriangleAlert, X } from 'lucide-react';
 import { CountUp, Reveal, useReducedMotion, useScrollFrame } from './motion';
 import { cn } from '@/lib/cn';
+import { DataHandlingNote } from '@/components/demo/DataHandlingNote';
+import { DeliveryPreview } from '@/components/demo/DeliveryPreview';
+import { PreviewTabs } from './PreviewTabs';
 
 const Eyebrow = ({ children, className }: { children: ReactNode; className?: string }) => <p className={cn('lp-eyebrow', className)}>{children}</p>;
 
@@ -13,41 +16,14 @@ const Eyebrow = ({ children, className }: { children: ReactNode; className?: str
 const USES = ['CDMO deliveries', 'Batch monitoring', 'Deviation investigations', 'Root-cause evidence', 'Physics-based forecasts', 'Freeze-drying design', 'Yield optimization', 'Tech transfer', 'Quality reviews', 'Lab results', 'Knowledge search', 'Operator shifts', 'Tech transfer data'];
 
 export function UsesRoll() {
-  const reduced = useReducedMotion();
-  const section = useRef<HTMLElement>(null);
-  const list = useRef<HTMLUListElement>(null);
-  const [active, setActive] = useState(0);
-  const activeRef = useRef(0);
-  useScrollFrame(section, p => {
-    const pos = p * (USES.length - 1);
-    list.current?.style.setProperty('--pos', pos.toFixed(3));
-    const i = Math.round(pos);
-    if (i !== activeRef.current) { activeRef.current = i; setActive(i); }
-  }, { pinned: true, enabled: !reduced });
-
-  if (reduced) {
-    return (
-      <section className="border-b border-border-hairline bg-white px-6 py-24">
-        <div className="mx-auto max-w-6xl">
-          <Eyebrow className="text-ink">One platform for</Eyebrow>
-          <ul className="mt-8 flex flex-wrap gap-x-8 gap-y-3 font-display text-[26px] font-light text-ink">{USES.map(u => <li key={u}>{u}</li>)}</ul>
-        </div>
-      </section>
-    );
-  }
   return (
-    <section ref={section} className="lp-uses" aria-label="What the platform covers">
-      <div className="lp-uses-sticky">
-        <div className="mx-auto grid h-full w-full max-w-6xl grid-cols-1 content-center items-center gap-6 pt-14 md:grid-cols-[220px_1fr_auto] md:pt-0">
-          <p className="lp-eyebrow text-ink">Manufacturing teams<br className="hidden md:block" /> use it for</p>
-          <div className="lp-uses-window">
-            <ul ref={list} className="lp-uses-list">
-              {USES.map((u, i) => <li key={u} data-distance={Math.min(3, Math.abs(i - active))}>{u}</li>)}
-            </ul>
-          </div>
-          <div className="hidden md:block"><Link href="/demo/" className="lp-btn lp-btn-outline">Explore</Link></div>
-        </div>
-      </div>
+    <section className="border-b border-border-hairline bg-surface px-6 py-7">
+      <details className="group mx-auto max-w-6xl">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
+          Explore more manufacturing workflows <ChevronDown className="h-4 w-4 group-open:rotate-180" />
+        </summary>
+        <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-text-secondary">{USES.map(use => <li key={use}>{use}</li>)}</ul>
+      </details>
     </section>
   );
 }
@@ -128,23 +104,7 @@ function PreviewTimeline() {
         {TRACES.map(t => <span key={t.id} className="flex items-center gap-1.5"><span className="h-0.5 w-4" style={{ background: t.color }} />{t.id}</span>)}
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-3 bg-[repeating-linear-gradient(45deg,#cbd5e1_0_2px,transparent_2px_4px)]" />gap, not filled</span>
       </div>
-    </div>
-  );
-}
-
-function PreviewDelivery() {
-  const parts = [{ label: 'Measurements', n: 1843, cls: 'bg-brand-teal' }, { label: 'Identifiers', n: 596, cls: 'bg-[#67c4ce]' }, { label: 'Flagged for review', n: 116, cls: 'bg-amber-400' }];
-  return (
-    <div className="lp-preview-card">
-      <div className="flex items-center justify-between"><p className="lp-mini-label">October delivery · 2,555 source elements</p><span className="text-[11px] text-brand-teal">real CHO data</span></div>
-      <div className="mt-5 flex h-3 overflow-hidden rounded-full bg-surface-secondary">
-        {parts.map(p => <span key={p.label} className={p.cls} style={{ flexGrow: p.n, flexBasis: 0 }} />)}
-      </div>
-      <div className="mt-4 divide-y divide-border-hairline text-[12.5px]">
-        {parts.map(p => <p key={p.label} className="flex items-center justify-between py-2.5 text-text-secondary"><span className="flex items-center gap-2.5"><span className={cn('h-2.5 w-2.5 rounded-full', p.cls)} />{p.label}</span><span className="tabular-nums text-ink">{p.n.toLocaleString('en-US')}</span></p>)}
-        <p className="flex items-center justify-between py-2.5 text-text-secondary"><span className="flex items-center gap-2.5"><Check className="h-3.5 w-3.5 text-brand-teal" />Unaccounted for</span><span className="tabular-nums text-ink">0</span></p>
-        <p className="flex items-center justify-between py-2.5 text-text-secondary"><span>pH 7.033 · CHO-004-R01 · 0 h</span><span className="text-brand-teal">xlsx · Process data!C2</span></p>
-      </div>
+      <p className="mt-3 border-t border-border-hairline pt-2 text-xs leading-5 text-text-secondary">MES-26073 · pump head pressure 1.48 bar (1.20 bar limit), feed flow 14.2% below setpoint. The 42-minute historian gap was excluded.</p>
     </div>
   );
 }
@@ -176,7 +136,7 @@ function PreviewInvestigation() {
   );
 }
 
-function PreviewPhysics() {
+export function PreviewPhysics() {
   return (
     <div className="lp-preview-card">
       <div className="flex items-center justify-between"><p className="lp-mini-label">Primary drying · predicted vapor load</p><span className="text-[11px] text-text-tertiary">reconstructed demo</span></div>
@@ -214,7 +174,7 @@ function PreviewProposal() {
 }
 
 const TOOLS = [
-  { title: 'CDMO data, with the source in view', body: 'Bring spreadsheets, LIMS exports and certificates together. Review extracted values against their sources, resolve flagged items and share the resulting dataset with the assistant.', preview: <PreviewDelivery /> },
+  { title: 'CDMO data, with the source in view', body: 'Bring spreadsheets, LIMS exports and certificates together. Review extracted values against their sources, resolve flagged items and share the resulting dataset with the assistant.', preview: <DeliveryPreview /> },
   { title: 'Operations on one timeline', body: 'Batches, equipment events and lab results on a shared time axis. Gaps and imputed values are marked and kept out of statistics.', preview: <PreviewTimeline /> },
   { title: 'Investigations that show their evidence', body: 'Every candidate cause carries the records that support or contradict it, each one linked to its source.', preview: <PreviewInvestigation /> },
   { title: 'Physics-based forecasts', body: 'Mechanistic models predict the process under conditions you have not run yet, and say what they leave out.', preview: <PreviewPhysics /> },
@@ -222,55 +182,28 @@ const TOOLS = [
 ];
 
 function ToolTabs() {
-  const reduced = useReducedMotion();
-  const section = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
-  const activeRef = useRef(0);
-  useScrollFrame(section, p => {
-    const i = Math.min(TOOLS.length - 1, Math.floor(p * TOOLS.length));
-    section.current?.style.setProperty('--tool', ((p * TOOLS.length) % 1).toFixed(3));
-    if (i !== activeRef.current) { activeRef.current = i; setActive(i); }
-  }, { pinned: true, enabled: !reduced });
-  const select = (i: number) => {
-    const el = section.current;
-    if (!el || reduced) { setActive(i); return; }
-    const top = el.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: top + ((i + 0.5) / TOOLS.length) * (el.offsetHeight - window.innerHeight), behavior: 'smooth' });
-  };
-  return (
-    <div ref={section} className={cn(!reduced && 'lp-tools')}>
-      <div className={cn(!reduced && 'lp-tools-sticky', reduced && 'px-6')}>
-        <div className="mx-auto w-full max-w-6xl">
-          <h3 className="lp-h3">From partner data to signed decision.</h3>
-          <div className="mt-10 grid border-y border-border-hairline md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
-            <ol className="md:border-r md:border-border-hairline">
-              {TOOLS.map((t, i) => (
-                <li key={t.title} className="lp-tool" data-active={i === active || undefined}>
-                  <button type="button" onClick={() => select(i)} aria-pressed={i === active} className="flex w-full gap-5 py-6 pr-6 text-left">
-                    <span className="mt-1.5 font-mono text-[11px] text-text-muted">{String(i + 1).padStart(2, '0')}</span>
-                    <span>
-                      <span className="lp-tool-title block font-display text-[20px] font-light">{t.title}</span>
-                      <span className="lp-tool-body mt-2 block max-w-sm text-[14px] leading-relaxed">{t.body}</span>
-                    </span>
-                  </button>
-                  <span className="lp-tool-progress" aria-hidden />
-                </li>
-              ))}
-            </ol>
-            <div className="relative hidden min-h-[520px] bg-[#f3f4f2] md:my-6 md:ml-7 md:block">
-              {TOOLS.map((t, i) => <div key={t.title} className="lp-tool-preview" data-active={i === active || undefined} aria-hidden={i !== active}>{t.preview}</div>)}
-            </div>
-          </div>
-          <div className="mt-8 md:hidden">{TOOLS[active].preview}</div>
+  return <div className="mx-auto max-w-6xl px-6 xl:px-0">
+    <PreviewTabs id="platform-tools" label="Platform features"
+      options={['01 · Delivery review', '02 · Batch monitoring', '03 · Deviation investigation', '04 · Forecasting', '05 · Human review']}
+      active={active} onSelect={setActive} />
+    {TOOLS.map((tool, index) => <div key={tool.title}
+      id={`platform-tools-panel-${index}`} role="tabpanel" aria-labelledby={`platform-tools-tab-${index}`}
+      hidden={active !== index} tabIndex={0} className="mt-5 rounded-xl border border-border-hairline bg-canvas p-5 sm:p-8">
+      <div className="grid items-start gap-6 lg:grid-cols-[.8fr_1.2fr] lg:items-center">
+        <div>
+          <h3 className="font-display text-2xl font-light text-ink">{tool.title}</h3>
+          <p className="mt-3 max-w-sm text-sm leading-6 text-text-secondary">{tool.body}</p>
         </div>
+        {tool.preview}
       </div>
-    </div>
-  );
+    </div>)}
+  </div>;
 }
 
 export function Platform() {
   return (
-    <section id="platform" className="scroll-mt-24 bg-white pt-28 sm:pt-36">
+    <section id="platform" className="scroll-mt-24 bg-white py-16 sm:py-24">
       <div className="mx-6"><div className="mx-auto max-w-6xl">
         <Reveal><Eyebrow>The platform</Eyebrow></Reveal>
         <Reveal delay={80}>
@@ -314,7 +247,7 @@ export function Physics() {
   return (
     <section id="physics" className="scroll-mt-24 bg-ink px-6 py-28 text-white sm:py-36">
       <div className="mx-auto max-w-6xl">
-        <Reveal><p className="lp-eyebrow text-cyan-300">Physics-based models</p></Reveal>
+        <Reveal><p className="lp-eyebrow !text-cyan-300">Research &amp; Benchmarks · Physics Models</p></Reveal>
         <Reveal delay={80}>
           <h2 className="lp-h2 mt-6 max-w-4xl">Predictions that follow the physics, <span className="text-cyan-300">tested in the open.</span></h2>
         </Reveal>
@@ -336,7 +269,6 @@ export function Physics() {
         <div className="mt-24 grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
           <Reveal>
             <h3 className="font-display text-[30px] font-light leading-[1.15] tracking-[-0.02em]">The same AI, with and without a physics model.</h3>
-            <p className="mt-5 text-[15px] leading-relaxed text-white/65">48 simulated situations per process, two independent sessions per arm, 1,136 of 1,152 attempts scored. Both arms saw identical data and limits; only one could run the model.</p>
             <div className="mt-6 flex gap-6 text-[12.5px] text-white/55">
               <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-white/35" />AI alone</span>
               <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-cyan-300" />AI + physics model</span>
@@ -358,11 +290,16 @@ export function Physics() {
           </div>
         </div>
 
-        <Reveal className="mt-14 grid gap-8 border-t border-white/10 pt-10 md:grid-cols-3">
+        <Reveal className="mt-10 grid gap-6 border-t border-white/10 pt-7 md:grid-cols-3">
           <div><p className="text-[12px] uppercase tracking-[0.14em] text-white/45">Forecasts</p><p className="mt-3 text-[14.5px] leading-relaxed text-white/70">Mixed. Forecast error fell 9.6% for the antibody process and rose 11% for penicillin. Neither met our pre-set bar of a 20% reduction.</p></div>
           <div><p className="text-[12px] uppercase tracking-[0.14em] text-white/45">Real CHO cultures</p><p className="mt-3 text-[14.5px] leading-relaxed text-white/70">The simple growth model made glucose forecasts less accurate (mean error 0.60 → 0.72 g/L). A model this simple leaves out nutrients and stress the cells respond to.</p></div>
-          <div><p className="text-[12px] uppercase tracking-[0.14em] text-white/45">What this shows</p><p className="mt-3 text-[14.5px] leading-relaxed text-white/70">In simulation the tool and the scorer share equations, so gains show the value of a correct model, not plant accuracy. No interval cleared our pre-set threshold. Model corrections and a fresh run are under way.</p></div>
+          <div><p className="text-[12px] uppercase tracking-[0.14em] text-white/45">What this shows</p><p className="mt-3 text-[14.5px] leading-relaxed text-white/70">No interval cleared our pre-set threshold. Plant accuracy remains unverified.</p></div>
         </Reveal>
+        <details className="group mt-6 rounded-control border border-white/20 p-4 text-sm leading-6 text-white/80">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-medium text-cyan-300 [&::-webkit-details-marker]:hidden">Methodology &amp; study limits<ChevronDown className="h-4 w-4 group-open:rotate-180" /></summary>
+          <p className="mt-3">48 simulated situations per process, two independent sessions per arm, 1,136 of 1,152 attempts scored. Both arms saw identical data and limits. One arm could run the model.</p>
+          <p className="mt-2">The tool and scorer share equations in simulation. The gains show the value of a correct model under those assumptions. Model corrections and a fresh run are under way.</p>
+        </details>
       </div>
     </section>
   );
@@ -372,14 +309,18 @@ export function Physics() {
 
 export function RealData() {
   return (
-    <section id="results" className="scroll-mt-24 bg-white px-6 py-28 sm:py-36">
+    <section id="results" className="scroll-mt-24 border-t border-border-hairline bg-white px-6 py-16 sm:py-24">
       <div className="mx-auto grid max-w-6xl gap-14 lg:grid-cols-[0.9fr_1.1fr]">
         <div>
           <Reveal><Eyebrow>Working now · CDMO deliveries</Eyebrow></Reveal>
           <Reveal delay={80}><h2 className="lp-h3 mt-6">From CDMO files to evidence your team can review.</h2></Reveal>
           <Reveal delay={140}><p className="mt-6 text-[15.5px] leading-relaxed text-text-secondary">Start with the files your CDMO sends. Inspect extracted values beside their source cells, review mappings and resolve gaps. Share the source-linked dataset with the assistant to ask batch and process questions. Matching a value to a file does not establish manufacturing quality or batch release.</p></Reveal>
           <Reveal delay={170}><p className="mt-4 text-[13.5px] leading-relaxed text-text-tertiary">Measured on 24 real CHO bioreactor runs from a published dataset, repackaged as monthly deliveries from a fictional CDMO.</p></Reveal>
-          <Reveal delay={200} className="mt-8 flex flex-wrap gap-3"><Link href="/demo/" className="lp-btn lp-btn-primary">Try the live demo<ArrowRight className="h-4 w-4" /></Link><Link href="/cmo/" className="lp-btn lp-btn-outline">Use your own files</Link></Reveal>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link href="/cmo/" className="lp-btn lp-btn-outline">Use your own files</Link>
+            <a href="/downloads/sample-cho-delivery.zip" download className="lp-btn lp-btn-outline !h-auto min-h-11 !whitespace-normal py-2 text-sm"><Download className="h-4 w-4 shrink-0" />Download sample CHO delivery (.zip)</a>
+          </div>
+          <div className="mt-4"><DataHandlingNote /></div>
         </div>
         <div className="grid gap-px self-start overflow-hidden rounded-[6px] border border-border-hairline bg-border-hairline sm:grid-cols-2">
           {[
@@ -394,7 +335,10 @@ export function RealData() {
               <p className="mt-1 text-[12px] text-text-tertiary">{r.note}</p>
             </Reveal>
           ))}
-          <p className="bg-white p-5 text-[12px] leading-relaxed text-text-tertiary sm:col-span-2">Deterministic local processing, no model calls. Defects in the changed delivery are injected and listed. Human time saved has not been measured.</p>
+          <details className="group bg-white p-5 text-xs leading-5 text-text-secondary sm:col-span-2">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-medium text-brand-teal [&::-webkit-details-marker]:hidden">Methodology &amp; study limits<ChevronDown className="h-4 w-4 group-open:rotate-180" /></summary>
+            <p className="mt-3">Deterministic local processing, no model calls. Defects in the changed delivery are injected and listed. Human time saved has not been measured.</p>
+          </details>
         </div>
       </div>
     </section>
@@ -502,7 +446,7 @@ export function Footer() {
               <nav className="grid grid-cols-2 gap-x-14 gap-y-2.5 text-[14px] text-white/70" aria-label="Footer">
                 <a href="#platform" className="hover:text-white">Platform</a>
                 <a href="#physics" className="hover:text-white">Physics models</a>
-                <a href="#results" className="hover:text-white">Results</a>
+                <Link href="/case-studies/" className="hover:text-white">Case studies</Link>
                 <a href="#how" className="hover:text-white">How it works</a>
                 <Link href="/sign-in/" className="hover:text-white">Sign in</Link>
                 <Link href="/demo/" className="hover:text-white">Live demo</Link>
