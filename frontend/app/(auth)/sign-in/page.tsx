@@ -7,7 +7,8 @@ import { BrandMark } from '@/components/shell/BrandMark';
 import { authMode, LANDING, localAccounts, safeNext, sendPasswordReset, signIn, signInAvailable, signOut, SIGNED_OUT_MESSAGE, useSession, type LocalAccount } from '@/lib/auth';
 export default function SignInPage() {
     const router = useRouter();
-    const { email: signedIn, loading } = useSession();
+    const { user, email: accountEmail, loading } = useSession();
+    const signedIn = user?.is_anonymous ? null : accountEmail;
     const [next, setNext] = useState(LANDING);
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, X } from 'lucide-react';
-import { LANDING, useSession } from '@/lib/auth';
+import { useSession } from '@/lib/auth';
 import { BrandMark } from './BrandMark';
 import { PUBLIC_NAV } from './public-site-links';
 
@@ -37,7 +37,7 @@ export function PublicSiteHeader() {
       <nav className="hidden items-center gap-1 lg:flex" aria-label="Public navigation">{links}</nav>
       <div className="flex shrink-0 items-center gap-2">
         {loading ? <span className="h-9 w-[74px] rounded-control bg-surface-secondary" role="status" aria-label="Checking sign-in" />
-          : <Link href={user ? LANDING : '/sign-in/'} className="whitespace-nowrap rounded-control bg-brand-teal px-3 py-2 text-sm font-medium text-white hover:bg-brand-teal-dark">{user ? 'Go to app' : 'Sign in'}</Link>}
+          : <Link href="/sign-in/" className="whitespace-nowrap rounded-control bg-brand-teal px-3 py-2 text-sm font-medium text-white hover:bg-brand-teal-dark">{user && !user.is_anonymous ? 'Go to app' : 'Sign in'}</Link>}
         <button ref={toggle} type="button" className="flex h-10 w-10 items-center justify-center rounded-control text-ink hover:bg-surface-secondary lg:hidden"
           aria-expanded={open} aria-controls="public-mobile-navigation" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(value => !value)}>
           {open ? <X size={20} /> : <Menu size={20} />}

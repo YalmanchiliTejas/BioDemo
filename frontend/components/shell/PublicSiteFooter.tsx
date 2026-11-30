@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { LANDING, useSession } from '@/lib/auth';
+import { useSession } from '@/lib/auth';
 import { CONTACT_URL, PRIVACY_URL, PUBLIC_NAV, TERMS_URL } from './public-site-links';
 
 export function PublicSiteFooter({ children }: { children?: ReactNode }) {
@@ -16,7 +16,7 @@ export function PublicSiteFooter({ children }: { children?: ReactNode }) {
         </div>
         <nav aria-label="Footer" className="grid grid-cols-2 gap-x-7 gap-y-2 text-sm text-white/80 sm:gap-x-12">
           {PUBLIC_NAV.map(({ href, label }) => <Link key={href} href={href} className="hover:text-white hover:underline">{label}</Link>)}
-          <Link href={user ? LANDING : '/sign-in/'} className={loading ? 'invisible' : 'hover:text-white hover:underline'}>{user ? 'Go to app' : 'Sign in'}</Link>
+          <Link href="/sign-in/" className={loading ? 'invisible' : 'hover:text-white hover:underline'}>{user && !user.is_anonymous ? 'Go to app' : 'Sign in'}</Link>
           <Link href={PRIVACY_URL || '/company/#privacy'} className="hover:text-white hover:underline">Privacy</Link>
           <Link href={TERMS_URL || '/company/#terms'} className="hover:text-white hover:underline">Terms</Link>
           <Link href={CONTACT_URL || '/company/#contact'} className="hover:text-white hover:underline">Contact</Link>

@@ -31,7 +31,7 @@ function setLocalSession(value: LocalSession | null) {
 }
 const localUser = (session: LocalSession) => ({
   id: session.actor_id, email: session.email, user_metadata: { full_name: session.name },
-  app_metadata: {}, aud: 'local', created_at: '',
+  app_metadata: {}, aud: 'local', created_at: '', is_anonymous: session.actor_id.startsWith('demo-visitor-'),
 }) as unknown as User;
 
 export type LocalAccount = { email: string; name: string; role: string; site_id: string | null };

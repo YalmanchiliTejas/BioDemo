@@ -1,6 +1,7 @@
 'use client';
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 import { DataHandlingNote } from '@/components/demo/DataHandlingNote';
 import { BrandMark } from '@/components/shell/BrandMark';
 import { authConfigured, signUp } from '@/lib/auth';
@@ -29,7 +30,8 @@ export default function SignUpPage() {
         <label>Password<input type="password" autoComplete="new-password" required minLength={12} value={password} onChange={e=>setPassword(e.target.value)} aria-describedby="password-help"/></label><p id="password-help" className="text-xs text-text-secondary">Use at least 12 characters.</p>
         <button className="setup-primary" disabled={busy || !authConfigured()}>{busy?'Creating account…':'Create account'}</button>
       </form>}
-      <div className="mt-6"><DataHandlingNote /></div>
       <p className="mt-6 text-sm">Already registered? <Link className="text-brand-teal underline" href="/sign-in/">Sign in</Link></p>
+      <Link href="/demo/" className="setup-secondary mt-3 w-full text-center hover:bg-surface-secondary">Try demo workspace — no account required <ArrowRight size={17} className="shrink-0" /></Link>
+      <div className="mt-6"><DataHandlingNote /></div>
     </div></div></main>;
 }
