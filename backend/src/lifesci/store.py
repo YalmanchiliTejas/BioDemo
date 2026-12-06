@@ -339,12 +339,16 @@ def migrate_postgres(owner_url: str, app_role: str | None = None) -> None:
     """
     import psycopg
 
+    from .cmo_schema import CMO_PG_DDL, CMO_PG_POLICIES, cmo_grants
+
     with psycopg.connect(owner_url, autocommit=True) as conn:
         conn.execute(_PG_DDL)
         conn.execute(_PG_UPGRADE)
         conn.execute(_PG_RLS)
+        conn.execute(CMO_PG_DDL)
+        conn.execute(CMO_PG_POLICIES)
         if app_role:
-            for statement in platform_grants(app_role):
+            for statement in platform_grants(app_role) + cmo_grants(app_role):
                 conn.execute(statement)
 
 

@@ -1,4 +1,29 @@
-"""Serve Sievance diagnostics and administer its versioned record store."""
+"""Life-sciences platform commands.
+
+  python -m src.lifesci serve [--port 8100] [--seed-demo]
+  python -m src.lifesci seed-demo
+  python -m src.lifesci db-migrate [--owner-url ...] [--app-role ...] [--verify]
+  python -m src.lifesci supabase-sql      # regenerate deploy/supabase/migrations from the schema
+  python -m src.lifesci cmo-import-legacy SOURCE [--tenant demo-cdmo]
+  python -m src.lifesci worker            # Temporal mission worker (needs TEMPORAL_ADDRESS)
+  python -m src.lifesci grant-role (--email E | --user-id UUID) --role ROLE [--site S] [--tenant T] [--by A] [--reason R]
+  python -m src.lifesci revoke-role (--email E | --user-id UUID) --role ROLE [--site S] [--tenant T] [--by A] [--reason R]
+  python -m src.lifesci list-roles [--tenant T] [--all]
+
+Configuration is read from ``backend/.env.local`` (git-ignored) when present. Set
+``LIFESCI_ENV_FILE`` to use another file. Real environment variables take
+precedence over file values.
+
+Set LIFESCI_DATABASE_URL (sqlite:///path or postgresql://...) for persistence; the
+development default is sqlite:///.cache/lifesci-dev.db. For PostgreSQL, run
+``db-migrate`` once as the schema owner and set ``LIFESCI_DB_MIGRATE=0`` so the
+runtime connects as the non-owner application role instead of attempting DDL.
+
+With TEMPORAL_ADDRESS (e.g. 127.0.0.1:7233) set, ``serve`` routes mission wake-ups through
+Temporal; API and worker must share LIFESCI_DATABASE_URL. Without OIDC_* variables the
+development header resolver is used; roles still come from stored assignments.
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -68,13 +93,7 @@ def _roles(args: argparse.Namespace, platform) -> None:  # noqa: ANN001
         items = [r.state for r in rows if args.all or not r.state.get("revoked_at")]
         print(json.dumps(items, indent=2))
         return
-    if args.cmd == "revoke-product":
-        grant = platform.store.read().get(tenant, "grant", args.grant_id)
-        if grant is None or grant.state.get("resource_kind") != "diagnostic_product":
-            raise SystemExit("No diagnostic product grant matches that ID in this tenant")
-        platform.identity.revoke_grant(tenant, args.grant_id, by=args.by or "operator-cli", reason=args.reason)
-        return
-    if getattr(args, "role", None) is not None and args.role not in DEFAULT_ROLE_POLICY:
+    if args.role not in DEFAULT_ROLE_POLICY:
         raise SystemExit(f"unknown role {args.role!r}; choose one of: {', '.join(sorted(DEFAULT_ROLE_POLICY))}")
     if args.email:
         from .supabase_auth import lookup_user_id_by_email
@@ -90,22 +109,8 @@ def _roles(args: argparse.Namespace, platform) -> None:  # noqa: ANN001
     by = args.by or os.environ.get("USER") or "operator-cli"
     who = f"{args.email} ({user_id})" if args.email else user_id
     scope = f"site {args.site}" if args.site else "all sites"
-    if args.cmd == "grant-product":
-        from pydantic import TypeAdapter
-        from .diagnostics.ingestion import Key
-
-        adapter = TypeAdapter(Key)
-        site = adapter.validate_python(args.site)
-        product = adapter.validate_python(args.product)
-        grant_id = platform.identity.grant(tenant, grantee_id=user_id, resource_kind="diagnostic_product",
-                                          resource_id=product, actions=["read"], site_id=site, by=by,
-                                          purpose=args.reason)
-        print(grant_id)
-        return
     if args.cmd == "grant-role":
         state = platform.identity.assign_role(tenant, user_id, args.role, site_id=args.site, by=by, reason=args.reason)
-        from .organizations import OrganizationService
-        OrganizationService(platform.store, platform.identity).remember(user_id, tenant)
         print(f"Assigned {args.role!r} for {scope} to {who} in tenant {tenant!r} (since {state['assigned_at']})")
         return
     from .store import NotFoundError
@@ -123,31 +128,36 @@ def main() -> None:
     serve = sub.add_parser("serve")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8100)
-    serve.add_argument("--seed-demo", action="store_true")
+    serve.add_argument("--seed-demo", action="store_true", help="create the synthetic development tenant first")
     sub.add_parser("seed-demo")
-    migrate = sub.add_parser("db-migrate")
-    migrate.add_argument("--owner-url")
-    migrate.add_argument("--app-role")
-    sub.add_parser("supabase-sql")
-    listing = sub.add_parser("list-roles")
-    listing.add_argument("--tenant")
-    listing.add_argument("--all", action="store_true")
-    for command in ("grant-role", "revoke-role", "grant-product", "revoke-product"):
-        edit = sub.add_parser(command)
-        edit.add_argument("--tenant")
-        edit.add_argument("--by")
-        edit.add_argument("--reason")
-        if command == "revoke-product":
-            edit.add_argument("--grant-id", required=True)
-            continue
-        who = edit.add_mutually_exclusive_group(required=True)
-        who.add_argument("--email")
-        who.add_argument("--user-id")
-        edit.add_argument("--site", required=command == "grant-product")
-        if command in {"grant-role", "revoke-role"}:
-            edit.add_argument("--role", required=True)
-        else:
-            edit.add_argument("--product", required=True)
+    sub.add_parser("seed-suite", help="create a separate synthetic demo-suite tenant with native POC workflows")
+    migrate = sub.add_parser("db-migrate", help="apply PostgreSQL schema/RLS and create the runtime role")
+    migrate.add_argument("--owner-url", help="schema owner connection (default: LIFESCI_MIGRATION_DATABASE_URL)")
+    migrate.add_argument("--app-role", help="runtime role (default: the role in LIFESCI_DATABASE_URL)")
+    sub.add_parser("worker")
+    sub.add_parser("supabase-sql", help="regenerate the Supabase SQL-editor migrations from the schema")
+    legacy = sub.add_parser("cmo-import-legacy",
+                            help="copy CMO records from the pre-normalization cmo.sqlite file or PostgreSQL tables")
+    legacy.add_argument("source", help="path to the old cmo.sqlite, or a postgresql:// URL holding the old cmo_* tables")
+    legacy.add_argument("--tenant", default=None, help="customer for records without a case tenant (default: CMO_DEFAULT_TENANT or demo-cdmo)")
+    for name, verb in (("grant-role", "assign"), ("revoke-role", "revoke")):
+        cmd = sub.add_parser(name, help=f"{verb} a stored role for a Supabase user (roles never come from tokens)")
+        who = cmd.add_mutually_exclusive_group(required=True)
+        who.add_argument("--email", help="look up the Supabase user id (needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY)")
+        who.add_argument("--user-id", help="Supabase user UUID (the token's sub)")
+        cmd.add_argument("--role", required=True)
+        cmd.add_argument("--site", default=None, help="limit the role to one site (default: tenant-wide)")
+        cmd.add_argument("--tenant", default=None, help="default: DEPLOYMENT_TENANT")
+        cmd.add_argument("--by", default=None, help="operator recorded in the audit trail (default: $USER)")
+        cmd.add_argument("--reason", default=None)
+    purge = sub.add_parser("demo-purge", help="delete expired demo workspaces and corpus entries older than 90 days (schema owner)")
+    purge.add_argument("--owner-url", help="schema owner connection (default: LIFESCI_MIGRATION_DATABASE_URL)")
+    export = sub.add_parser("demo-corpus-export", help="write demo feedback and transcripts as JSONL for harness evaluation")
+    export.add_argument("--since", default=None, help="ISO timestamp; default: everything kept")
+    export.add_argument("--out", default="-", help="file path, or - for stdout")
+    list_roles = sub.add_parser("list-roles", help="list active stored role assignments")
+    list_roles.add_argument("--tenant", default=None, help="default: DEPLOYMENT_TENANT")
+    list_roles.add_argument("--all", action="store_true", help="include revoked assignments")
     args = parser.parse_args()
 
     if args.cmd == "db-migrate":
@@ -156,31 +166,70 @@ def main() -> None:
     if args.cmd == "supabase-sql":
         from .supabase_sql import write
         for path in write():
-            print(path)
+            print(f"wrote {path}")
+        return
+    if args.cmd == "cmo-import-legacy":
+        from ..manufacturing_data.cmo.legacy import import_legacy
+        from ..manufacturing_data.cmo.persistence import Repository, database_url
+        root = Path(os.environ.get("CMO_INGESTION_ROOT", Path(__file__).resolve().parents[2] / ".cache" / "cmo-ingestion"))
+        print(json.dumps(import_legacy(args.source, Repository(database_url(root)), default=args.tenant), indent=2))
         return
 
-    from .container import Platform
-
+    if args.cmd == "demo-purge":
+        from .demo import purge
+        url = args.owner_url or os.environ.get("LIFESCI_MIGRATION_DATABASE_URL") or os.environ.get("LIFESCI_DATABASE_URL", DEV_DB)
+        print(json.dumps(purge(url), indent=2))
+        return
     os.environ.setdefault("LIFESCI_DATABASE_URL", DEV_DB)
-    if args.cmd == "seed-demo" or getattr(args, "seed_demo", False):
-        from .api import configured_auth_mode
-        if configured_auth_mode() != "development_headers":
-            raise SystemExit("Synthetic account seeding requires development authentication")
+    from .container import Platform
+    from .devseed import seed
+
     platform = Platform.from_env()
-    try:
-        if args.cmd == "seed-demo" or getattr(args, "seed_demo", False):
-            from .devaccounts import TENANT, ensure_seeded
-            from .organizations import OrganizationService
-            ensure_seeded(platform, OrganizationService(platform.store, platform.identity))
-            print(f"Seeded local synthetic tenant {TENANT}.")
-        if args.cmd == "serve":
-            import uvicorn
-            from .api import create_app
-            uvicorn.run(create_app(platform), host=args.host, port=args.port)
-        elif args.cmd != "seed-demo":
-            _roles(args, platform)
-    finally:
-        platform.store.release_connections()
+    if args.cmd == "demo-corpus-export":
+        from .demo import export_corpus
+        stream = sys.stdout if args.out == "-" else open(args.out, "w", encoding="utf-8")
+        for item in export_corpus(platform.store, args.since):
+            stream.write(json.dumps(item, default=str) + "\n")
+        return
+    if args.cmd in ("grant-role", "revoke-role", "list-roles"):
+        _roles(args, platform)
+        return
+    if args.cmd == "seed-suite":
+        from .suite_seed import seed_suite
+        print(json.dumps(seed_suite(platform), indent=2))
+        return
+    if args.cmd == "seed-demo" or getattr(args, "seed_demo", False):
+        print(json.dumps(seed(platform), indent=2))
+    address = os.environ.get("TEMPORAL_ADDRESS")
+    namespace = os.environ.get("TEMPORAL_NAMESPACE", "default")
+    if args.cmd == "worker":
+        if not address:
+            raise SystemExit("TEMPORAL_ADDRESS is required for the mission worker")
+        import asyncio
+
+        from temporalio.client import Client
+
+        from .orchestration.temporal import build_worker
+
+        async def run() -> None:
+            client = await Client.connect(address, namespace=namespace)
+            from .orchestration.temporal import TemporalScheduler, attach
+            scheduler = TemporalScheduler(client, platform, loop=asyncio.get_running_loop())
+            attach(platform, scheduler)
+            platform.runtime.start()
+            try:
+                await build_worker(client, platform).run()
+            finally:
+                await asyncio.to_thread(platform.runtime.close)
+        asyncio.run(run())
+    if args.cmd == "serve":
+        import uvicorn
+
+        from .api import create_app
+        if address:
+            from .orchestration.temporal import TemporalScheduler, attach
+            attach(platform, TemporalScheduler.connect(address, platform, namespace=namespace))
+        uvicorn.run(create_app(platform), host=args.host, port=args.port)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,25 @@
+"""Compatibility imports for the shared ingestion vocabulary."""
+from ...ingestion.schema import (
+    VOCAB,
+    TYPES,
+    UNIT_SPELLINGS,
+    EXACT_UNITS,
+    TIME_UNITS,
+    BATCH_HEADERS,
+    TIME_HEADERS,
+    TIME_STEMS,
+    key,
+    canonical_unit,
+    known_unit,
+    header_parts,
+    alias,
+    is_batch_header,
+    is_time_header,
+    Mapping,
+    Classification,
+    ExtractedField,
+    Extraction,
+    draft_mapping,
+    time_key,
+    normalize
+)

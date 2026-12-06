@@ -1,5 +1,6 @@
-import { DiagnosticShell } from '@/components/diagnostics/DiagnosticShell';
+import { SessionGate } from '@/components/shell/SessionGate';
+import { AppShell } from '@/components/shell/AppShell';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  return <DiagnosticShell>{children}</DiagnosticShell>;
+  return <SessionGate><AppShell>{children}</AppShell></SessionGate>;
 }

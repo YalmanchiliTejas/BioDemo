@@ -1,25 +1,40 @@
 {
-  "name": "sievance-diagnostics",
+  "name": "manufacturing-os",
   "private": true,
   "version": "1.1.0",
   "scripts": {
     "dev": "next dev -p 5180 -H 127.0.0.1",
     "dev:local": "NEXT_PUBLIC_LOCAL_LOGIN=1 next dev -p 5180 -H 127.0.0.1",
     "build": "next build",
-    "lint": "tsc --noEmit"
+    "start": "npx serve dist -l 5180",
+    "lint": "tsc --noEmit",
+    "check:auth": "node scripts/check_auth_configuration.cjs",
+    "export-data": "cd .. && .venv/bin/python frontend/scripts/export_data.py",
+    "export-fermentation": "cd .. && .venv/bin/python frontend/scripts/export_fermentation.py",
+    "export-benchmarks": "cd .. && .venv/bin/python -m frontend.scripts.export_benchmarks",
+    "export-physics-benchmark": "cd .. && python3 frontend/scripts/export_physics_benchmark.py",
+    "export-combined-studies": "cd .. && python3 frontend/scripts/export_combined_studies.py"
   },
   "dependencies": {
+    "@a2ui/react": "0.15.0",
+    "@a2ui/web_core": "0.15.0",
     "@supabase/supabase-js": "^2.109.0",
     "geist": "^1.8.2",
     "lucide-react": "^0.460.0",
     "next": "14.2.35",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "three": "^0.186.1",
+    "zod": "3.25.76"
   },
   "devDependencies": {
     "@types/node": "^20.17.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
+    "@types/three": "^0.186.0",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
     "typescript": "^5.6.3"
   }
 }

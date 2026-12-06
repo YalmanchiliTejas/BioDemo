@@ -1,49 +1,38 @@
-# Sievance Diagnostics
+# BioDemo
 
-Sievance helps QA teams review out-of-specification assays and equipment deviations. The workspace provides triage, a non-GMP equipment sandbox, site mapping, and audit export. A review binds to the evidence packet the reviewer saw. The site's quality system owns disposition.
+Backend code, agents, infrastructure, tests, datasets and run artifacts live in
+[`backend/`](backend/README.md). The React application, assets, scripts and
+design documentation live in [`frontend/`](frontend/README.md) (Next.js).
 
-## Run locally
+For a new checkout, create the shared environment and install the backend:
 
-Use Python 3.11 or newer and Node.js 22 or newer. From the repository root:
-
-```bash
+```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install -e 'backend[test]'
-npm --prefix frontend ci
-```
-
-Run the API from one terminal. REST and MCP use the same host.
-
-```bash
+.venv/bin/python -m pip install -e './backend[app,manufacturing-data,cloud-backend]'
 cd backend
-LIFESCI_ENV_FILE=/dev/null LIFESCI_AUTH_MODE=development \
-  ../.venv/bin/python -m src.lifesci serve --seed-demo
+../.venv/bin/python -m benchmark serve
 ```
 
-Run the frontend from a second terminal.
+Run backend tests from the same directory with `../.venv/bin/python -m pytest -q`
+(with pytest installed in that environment).
+See the [cloud deployment runbook](backend/docs/security/cloud-backend.md) for
+the DigitalOcean SFO3 setup.
 
-```bash
-npm --prefix frontend run dev:local
+Start the frontend separately:
+
+```sh
+cd frontend
+npm install
+npm run dev
 ```
 
-Open [Diagnostics](http://127.0.0.1:5180/diagnostics/) and sign in as `qa@sievance.local` with the local test password `sievance-local`. This account and the example cases are synthetic. Use the **Local test accounts** disclosure to see the other development accounts.
+Open `http://127.0.0.1:5180/` for the product overview, `/sign-in` to launch the
+demo sandbox, or `/home` for the daily briefing. The frontend is a Next.js app with
+32 screens on synthetic data; see [`frontend/README.md`](frontend/README.md).
 
-## Verify
-
-```bash
-.venv/bin/python -m pytest -q -c backend/pytest.ini backend/tests
-npm --prefix frontend run lint
-npm --prefix frontend run build
-```
-
-The PostgreSQL tests use temporary local clusters when `initdb` and `pg_ctl` are available. The Docker Compose configuration also runs the local diagnostic demo against PostgreSQL.
-
-## Operate and audit
-
-- [Backend setup, product access and MCP](backend/README.md)
-- [Frontend setup](frontend/README.md)
-- [Pruning inventory and verification](MIGRATION_PLAN.md)
-- [Diagnostic architecture and model notes](SIEVANCE_ARCHITECTURE_CHANGES.md)
-- [Governing product principles](Main_Culture_andETHOS.md)
-
-The supported model covers static assays and inert equipment. Site qualification is still required for manufacturing use.
+`benchmarks`, `results`, `runs`, `.cache` and `.prime` at the repository root are
+temporary compatibility symlinks into `backend/`. They preserve existing
+historical absolute artifact paths without copies. Frontend export scripts now
+read directly from `backend/`.
+The shared Python environment remains at `.venv`; `backend/.venv` points to it.
+Frontend source and documentation are fully contained in `frontend/`.

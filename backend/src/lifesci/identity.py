@@ -254,3 +254,82 @@ class IdentityService:
         if not decision:
             raise AuthorizationError(decision)
         return decision
+
+    def check_derived(self, ctx: AccessContext, source_refs: Iterable[dict[str, str]], action: str = "read",
+                      tx: Transaction | None = None) -> Decision:
+        """A derived artifact is readable only if every contributing source still is.
+
+        Incomplete lineage is treated as unavailable rather than assumed safe.
+        """
+        refs = list(source_refs)
+        if not refs:
+            return Decision(False, "derived artifact has no recorded lineage; unavailable for sharing")
+        for ref in refs:
+            kind, rid = ref.get("kind"), ref.get("id")
+            if not kind or not rid:
+                return Decision(False, "incomplete lineage reference; artifact unavailable")
+            d = self.check(ctx, action, kind, rid, site_id=ref.get("site_id"), tx=tx)
+            if not d:
+                return Decision(False, f"source {kind}:{rid} not authorized: {d.reason}")
+        return Decision(True, "all sources authorized")
+
+    def validate_refs(self, ctx: AccessContext, refs: Iterable[dict[str, Any]], *,
+                      tx: Transaction | None = None, require_current: bool = True,
+                      _seen: frozenset[tuple[str, str]] = frozenset()) -> list[dict[str, Any]]:
+        """Resolve source scope from storage, verify revisions and pin an authorized manifest.
+
+        Caller-supplied site labels cannot authorize a source. Nested artifacts retain
+        the restrictions of every input, including after a grant is revoked.
+        """
+        tx = tx or self.store.read()
+        pinned = []
+        for ref in refs:
+            kind, rid = ref.get("kind"), ref.get("id")
+            if not kind or not rid:
+                raise ValueError("source reference requires kind and id")
+            key = (kind, rid)
+            if key in _seen:
+                raise PermissionError("cyclic source lineage is unavailable")
+            current = tx.require(ctx.tenant_id, kind, rid)
+            # A role grants access to a record kind, not to another person's
+            # private assistant work. Apply the same policy to nested manifests.
+            from .memory import MemoryGrants
+            MemoryGrants(self.store, self).require_record(ctx, kind, current.state)
+            site = current.state.get("site_id")
+            if ref.get("site_id") is not None and ref["site_id"] != site:
+                raise PermissionError("source site does not match the stored record")
+            self.require(ctx, "read", kind, rid, site_id=site, tx=tx)
+            revision = ref.get("revision", current.revision)
+            source = tx.revision(ctx.tenant_id, kind, rid, revision)
+            if source is None:
+                raise ValueError(f"source revision missing: {kind}:{rid}@{revision}")
+            MemoryGrants(self.store, self).require_record(ctx, kind, source.state)
+            self.require(ctx, "read", kind, rid, site_id=source.state.get("site_id"), tx=tx)
+            if require_current and (revision != current.revision or
+                                    current.state.get("status") in ("stale", "quarantined", "superseded")):
+                raise ValueError(f"source is no longer current: {kind}:{rid}@{revision}")
+            if current.state.get("status") == "quarantined":
+                raise PermissionError(f"source quarantined: {kind}:{rid}")
+            for state in (current.state, source.state):
+                if kind in ('case', 'deviation_signal'):
+                    from .quality_evidence import quality_lineage
+                    quality_refs = quality_lineage(kind, state)
+                    if quality_refs:
+                        # Saved review content is historical, but authority over every
+                        # contributing record is checked against today's records.
+                        self.validate_refs(ctx, quality_refs, tx=tx, require_current=False,
+                                           _seen=_seen | {key})
+                if "inputs" in state:
+                    if not state["inputs"]:
+                        raise PermissionError("derived source has no lineage")
+                    self.validate_refs(ctx, state["inputs"], tx=tx, require_current=require_current,
+                                       _seen=_seen | {key})
+            pinned.append({**ref, "revision": revision, "site_id": site})
+        if not pinned:
+            raise ValueError("at least one source reference is required")
+        return pinned
+
+
+def expired(value: str | None) -> bool:
+    parsed = parse_iso(value)
+    return bool(parsed and parsed <= utc_now())
