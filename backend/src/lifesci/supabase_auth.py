@@ -127,18 +127,15 @@ def supabase_resolver(platform: Any, verifier: SupabaseVerifier | None = None) -
     def _context(request: Any, claims: dict[str, Any]) -> Any:
         tenant = verifier.tenant
         requested = request.headers.get("x-organization-id")
-        if requested and requested.startswith("demo_"):
-            # Demo workspaces exist in every deployment mode; membership is still required.
-            from .organizations import OrganizationService
-            if requested not in {o["id"] for o in OrganizationService(platform.store, platform.identity).organizations(claims["sub"])}:
-                raise HTTPException(403, "No active membership in this organization")
-            return platform.identity.context_for(requested, claims["sub"])
         if claims.get("is_anonymous") is True:
-            raise HTTPException(403, "Demo visitors can only use their demo workspace")
+            raise HTTPException(403, "Sign in with an organization account")
+        if requested and requested.startswith("demo_"):
+            raise HTTPException(403, "This organization is archived")
         if os.environ.get("LIFESCI_MULTI_TENANT") == "1":
             from .organizations import OrganizationService
             service = OrganizationService(platform.store, platform.identity, verifier.tenant)
-            organizations = service.organizations(claims["sub"])
+            organizations = [org for org in service.organizations(claims["sub"])
+                             if not org["id"].startswith("demo_")]
             requested = request.headers.get("x-organization-id")
             if requested:
                 if requested not in {o["id"] for o in organizations}:

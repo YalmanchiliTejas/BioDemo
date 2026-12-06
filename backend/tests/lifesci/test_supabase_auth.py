@@ -47,7 +47,7 @@ def es256(**over):
 
 @pytest.fixture
 def platform():
-    p = Platform(RecordStore(), providers={})
+    p = Platform(RecordStore())
     p.identity.assign_role(TENANT, SUB, "qa", site_id="S1")
     return p
 
@@ -125,7 +125,7 @@ def test_lambda_refuses_development_mode(monkeypatch, platform):
 
 
 def test_supabase_mode_end_to_end(monkeypatch, platform):
-    monkeypatch.setenv("AWS_LAMBDA_FUNCTION_NAME", "biodemo-api")
+    monkeypatch.setenv("AWS_LAMBDA_FUNCTION_NAME", "sievance-api")
     monkeypatch.setenv("LIFESCI_AUTH_MODE", "supabase")
     monkeypatch.setenv("SUPABASE_URL", URL + "/")
     monkeypatch.setenv("DEPLOYMENT_TENANT", TENANT)
@@ -133,20 +133,23 @@ def test_supabase_mode_end_to_end(monkeypatch, platform):
     monkeypatch.delenv("SUPABASE_JWT_SECRET", raising=False)
     monkeypatch.setattr(supabase_auth, "PyJWKClient", FakeJWKS)
     client = TestClient(create_app(platform))
-    me = client.get("/v1/me", headers={"Authorization": f"Bearer {es256()}"})
-    assert me.status_code == 200, me.text
-    assert me.json()["auth_mode"] == "supabase" and me.json()["actor_id"] == SUB and me.json()["roles"] == ["qa"]
-    bad = client.get("/v1/me", headers={"Authorization": f"Bearer {es256(aud='x')}"})
+
+    response = client.get("/v1/account", headers={"Authorization": f"Bearer {es256()}"})
+    assert response.status_code == 200, response.text
+    assert response.json()["organizations"] == [{"id": TENANT, "name": TENANT}]
+    assert response.headers["cache-control"] == "private, no-store"
+    bad = client.get("/v1/diagnostics/scopes", headers={"Authorization": f"Bearer {es256(aud='x')}"})
     assert bad.status_code == 401 and bad.headers["www-authenticate"] == "Bearer"
-    assert "aud" not in bad.text.lower().replace("authenticated", "")
-    spoof = client.get("/v1/me", headers={"X-Tenant-Id": TENANT, "X-Actor-Id": SUB})
+    spoof = client.get("/v1/diagnostics/scopes", headers={"X-Tenant-Id": TENANT, "X-Actor-Id": SUB})
     assert spoof.status_code == 401
+    assert client.get("/v1/dev/session").status_code == 404
     assert client.get("/v1/docs").status_code == 404
-    pre = client.options("/v1/me", headers={"Origin": "https://app.example.com", "Access-Control-Request-Method": "GET",
-                                            "Access-Control-Request-Headers": "authorization"})
+    pre = client.options("/v1/diagnostics/scopes", headers={"Origin": "https://app.example.com",
+                                                           "Access-Control-Request-Method": "GET",
+                                                           "Access-Control-Request-Headers": "authorization"})
     assert pre.headers.get("access-control-allow-origin") == "https://app.example.com"
-    unknown = str(uuid.uuid4())
-    assert client.get("/v1/me", headers={"Authorization": f"Bearer {es256(sub=unknown)}"}).status_code == 403
+    unknown = client.get("/v1/account", headers={"Authorization": f"Bearer {es256(sub=str(uuid.uuid4()))}"})
+    assert unknown.json()["organizations"] == []
 
 
 class _Response(io.BytesIO):
@@ -199,6 +202,14 @@ def test_cli_grant_list_revoke(monkeypatch, tmp_path, capsys):
 
     assert "Assigned 'qa'" in run("grant-role", "--email", "qa@example.com", "--role", "qa", "--reason", "onboarding")
     assert json.loads(run("list-roles"))[0]["actor_id"] == target
+    grant = run("grant-product", "--user-id", target, "--site", "S1", "--product", "tablets").strip()
+    p = Platform.from_env()
+    assert p.identity.live_grants(TENANT, target)[0]["resource_id"] == "tablets"
+    with pytest.raises(SystemExit, match="No diagnostic product grant"):
+        run("revoke-product", "--grant-id", "unavailable")
+    run("revoke-product", "--grant-id", grant)
+    assert p.identity.live_grants(TENANT, target) == []
+    p.store.release_connections()
     with pytest.raises(SystemExit, match="unknown role"):
         run("grant-role", "--user-id", target, "--role", "superuser")
     with pytest.raises(SystemExit, match="UUID"):
@@ -209,53 +220,25 @@ def test_cli_grant_list_revoke(monkeypatch, tmp_path, capsys):
     assert p.identity.context_for(TENANT, target).roles == frozenset()
 
 
-def test_multi_org_signup_isolation_and_rbac(monkeypatch, platform):
-    monkeypatch.setenv('LIFESCI_AUTH_MODE', 'supabase')
-    monkeypatch.setenv('LIFESCI_MULTI_TENANT', '1')
-    monkeypatch.setenv('SUPABASE_URL', URL)
-    monkeypatch.setenv('DEPLOYMENT_TENANT', TENANT)
-    monkeypatch.setattr(supabase_auth, 'PyJWKClient', FakeJWKS)
-    client = TestClient(create_app(platform))
-    alice, bob, outsider = (str(uuid.uuid4()) for _ in range(3))
-    def headers(actor, org=None):
-        h = {'Authorization': f'Bearer {es256(sub=actor)}'}
-        if org: h['X-Organization-Id'] = org
-        return h
-    assert client.get('/v1/account', headers=headers(alice)).json()['organizations'] == []
-    a = client.post('/v1/account/organizations', headers=headers(alice), json={'name': 'Alice company'})
-    assert a.status_code == 201, a.text
-    org_a = a.json()['id']
-    b = client.post('/v1/account/organizations', headers=headers(bob), json={'name': 'Bob company'})
-    org_b = b.json()['id']
-    assert org_a != org_b
-    assert client.post('/v1/account/organizations', headers=headers(alice), json={'name': 'Retry'}).json()['id'] == org_a
-    assert client.get('/v1/me', headers=headers(alice, org_a)).json()['roles'] == ['admin']
-    initial_members = client.get('/v1/organization/members', headers=headers(alice, org_a)).json()['items']
-    assert initial_members[0]['email'] == 'qa@example.com'
-    assert client.get('/v1/me', headers=headers(alice, org_b)).status_code == 403
-    assert client.get('/v1/organization/members', headers=headers(outsider, org_a)).status_code == 403
-    monkeypatch.setattr('src.lifesci.organization_api.lookup_user_id_by_email', lambda email: outsider)
-    grant = {'email': 'new@example.com', 'role': 'operator', 'site_id': 'S1'}
-    assert client.post('/v1/organization/members', headers=headers(alice, org_a), json=grant).status_code == 200
-    listed = client.get('/v1/organization/members', headers=headers(alice, org_a)).json()['items']
-    assert next(m for m in listed if m['actor_id'] == outsider)['email'] == 'new@example.com'
-    me = client.get('/v1/me', headers=headers(outsider, org_a)).json()
-    assert me['roles'] == ['operator'] and me['site_ids'] == ['S1']
-    assert client.get('/v1/organization/members', headers=headers(outsider, org_a)).status_code == 403
-    assert client.post('/v1/organization/members', headers=headers(outsider, org_a), json={**grant, 'role':'admin'}).status_code == 403
-    assert client.post('/v1/organization/members', headers=headers(alice, org_a), json={**grant, 'role':'agent'}).status_code == 400
-    revoke = {'actor_id': outsider, 'role': 'operator', 'site_id': 'S1', 'operation': 'revoke'}
-    assert client.post('/v1/organization/members', headers=headers(alice, org_a), json=revoke).status_code == 200
-    assert client.get('/v1/me', headers=headers(outsider, org_a)).status_code == 403
-    assert client.post('/v1/organization/members', headers=headers(alice, org_a), json={'actor_id': alice, 'role':'admin', 'operation':'revoke'}).status_code == 400
-    assert not client.get('/v1/account', headers=headers(alice)).json()['organizations'][0]['onboarding_complete']
-    assert client.post('/v1/organization/onboarding/complete', headers=headers(alice, org_a)).status_code == 200
-    assert client.get('/v1/account', headers=headers(alice)).json()['organizations'][0]['onboarding_complete']
-    assert client.get('/v1/account', headers={'X-Actor-Id':alice,'X-Tenant-Id':org_a}).status_code == 401
-    # User-controlled profile metadata cannot select an organization or grant a role.
-    forged = {'Authorization': 'Bearer ' + es256(sub=bob, user_metadata={'tenant_id':org_a,'roles':['admin']})}
-    forged['X-Organization-Id'] = org_a
-    assert client.get('/v1/me', headers=forged).status_code == 403
+def test_multi_org_selection_rechecks_membership(monkeypatch, platform):
+    from src.lifesci.organizations import OrganizationService
+
+    monkeypatch.setenv("LIFESCI_MULTI_TENANT", "1")
+    platform.identity.assign_role("other-site", SUB, "qa", site_id="S2")
+    directory = OrganizationService(platform.store, platform.identity)
+    directory.remember(SUB, "other-site")
+    resolver = supabase_auth.supabase_resolver(platform, verifier())
+
+    def choose(tenant):
+        request = type("R", (), {"headers": {"authorization": f"Bearer {es256()}", "x-organization-id": tenant}})()
+        return resolver(request)
+
+    assert choose("other-site").site_ids == {"S2"}
+    assert choose(TENANT).site_ids == {"S1"}
+    platform.identity.revoke_role("other-site", SUB, "qa", site_id="S2")
+    with pytest.raises(HTTPException) as exc:
+        choose("other-site")
+    assert exc.value.status_code == 403
 
 
 def test_roles_do_not_inherit_other_roles_site_scopes(platform):

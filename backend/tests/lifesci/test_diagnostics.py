@@ -1,5 +1,4 @@
 from concurrent.futures import ThreadPoolExecutor
-from copy import deepcopy
 from datetime import datetime, timezone
 import json
 
@@ -31,7 +30,7 @@ def headers(tenant=TENANT, actor="qa"):
 def platform(monkeypatch):
     monkeypatch.setenv("LIFESCI_AUTH_MODE", "development")
     monkeypatch.delenv("SIEVANCE_DIAGNOSTIC_SCOPE_FILE", raising=False)
-    store = Platform(RecordStore(), providers={})
+    store = Platform(RecordStore())
     store.identity.assign_role(TENANT, "qa", "qa", site_id="NF1")
     store.identity.assign_role(TENANT, "other-site", "qa", site_id="NF2")
     return store
@@ -304,3 +303,25 @@ def test_delegated_token_expires_and_never_signs(client):
     with use_clock(lambda: at_issuance.replace(minute=16)):
         denied = tool(client, token, "get_evidence_packet", args)
         assert denied.status_code == 403
+
+
+def test_slim_application_only_exposes_diagnostic_and_account_interfaces(client):
+    paths = set(client.get("/v1/openapi.json").json()["paths"])
+    assert "/v1/diagnostics/mcp" in paths and "/v1/diagnostics/triage" in paths
+    assert paths - {path for path in paths if path.startswith("/v1/diagnostics/")} == {
+        "/v1/health", "/v1/account", "/v1/dev/accounts", "/v1/dev/session",
+    }
+    for retired_route in ("/v1/missions", "/v1/investigation-runs", "/v1/tasks", "/v1/records/evidence"):
+        assert client.get(retired_route, headers=headers()).status_code == 404
+
+
+def test_seeded_qa_account_can_enter_the_reduced_workspace(client, monkeypatch):
+    monkeypatch.delenv("LIFESCI_DEV_PASSWORD", raising=False)
+    response = client.post("/v1/dev/session", json={"email": "qa@sievance.local", "password": "sievance-local"})
+    assert response.status_code == 200, response.text
+    account = response.json()
+    identity = headers(account["tenant_id"], account["actor_id"])
+    assert client.get("/v1/account", headers=identity).json()["organizations"][0]["id"] == account["tenant_id"]
+    scope = client.get(BASE + "/scopes", headers=identity).json()["scopes"][0]
+    assert scope["capabilities"]["qa_review"]
+    assert client.post(BASE + "/demo", headers=identity, json={"scope": scope["scope"], "scenario": "lab"}).status_code == 200

@@ -1,1 +1,0 @@
-"""Synthetic manufacturing investigation package."""

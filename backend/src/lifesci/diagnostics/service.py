@@ -44,17 +44,7 @@ class DiagnosticService:
         return cls(platform, development=development, policies=policies)
 
     def _demo_allowed(self, ctx) -> bool:
-        if self.development and ctx.tenant_id == OFFLINE_DEMO_TENANT:
-            return True
-        # Public demos receive their own tenant and no site's real records.
-        return ctx.tenant_id.startswith("demo_") and bool(ctx.roles)
-
-    def require_active_demo(self, tenant: str) -> None:
-        # Lookup the demo registry outside transactions bound to a demo's own tenant.
-        if tenant.startswith("demo_"):
-            provider = self.platform.demo
-            if provider.view(tenant)["status"] != "active":
-                raise PermissionError("this demonstration has expired")
+        return self.development and ctx.tenant_id == OFFLINE_DEMO_TENANT
 
     def _authorize(self, ctx, scope: Scope, action: str = "read", kind: str = PACKET, tx=None) -> ContextOfUse:
         if ctx.tenant_id != scope.tenant_id or (ctx.site_ids and scope.site_id not in ctx.site_ids):
@@ -379,7 +369,6 @@ class DiagnosticService:
         if row is None or parse_iso(row.state["expires_at"]) <= utc_now():
             raise PermissionError("diagnostic bearer token is invalid or expired")
         state = row.state
-        self.require_active_demo(tenant)
         owner = self.platform.identity.context_for(tenant, state["owner"])
         # Keep only the owner's current permissions and force the delegated actor to the token scope.
         ctx = replace(owner, actor_kind="agent", delegated_from=owner.actor_id)
