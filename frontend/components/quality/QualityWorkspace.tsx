@@ -229,6 +229,7 @@ function QualityWorkspaceRoute() {
  async function exportPackage(){if(!w)return;try{const p=await processRequest<Fields>(`${qualityPath(w.case.case_id)}/export`);if(!live.current)return;setExported(p);const url=URL.createObjectURL(new Blob([JSON.stringify(p,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=`${w.case.case_id}-local-pending.json`;a.click();URL.revokeObjectURL(url);}catch(e){if(live.current)setError((e as Error).message);}}
  return <div className="workspace-page space-y-4">
    <WorkspacePageHeader title="Quality" description="Event preparation, evidence and local review." actions={<>
+     <Link href="/diagnostics/" className="chrome-button">OOS triage</Link>
      <Link href="/signals/" className="chrome-button">Signals</Link>
      <Link href="/investigations/" className="chrome-button">Investigation runs</Link>
      <Link href="/quality/?demo=1" className="chrome-button">Campaign demo</Link>

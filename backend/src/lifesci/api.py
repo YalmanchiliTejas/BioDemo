@@ -18,6 +18,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from .container import Platform
+from .diagnostics import is_scoped_record
 from .identity import AccessContext, AuthorizationError
 from .ids import content_hash
 from .memory import MemoryAccessDenied, principal
@@ -308,7 +309,12 @@ def create_app(platform: Platform | None = None, resolver: IdentityResolver | No
                 if message["type"] == "http.response.start":
                     status = message["status"]
                     duration = f"app;dur={(_time.perf_counter() - started) * 1000:.1f}".encode()
-                    message = {**message, "headers": [*message.get("headers", []), (b"server-timing", duration)]}
+                    response_headers = [*message.get("headers", []), (b"server-timing", duration)]
+                    if scope["path"].startswith("/v1/diagnostics/") and not any(
+                        name == b"cache-control" for name, _ in response_headers
+                    ):
+                        response_headers.append((b"cache-control", b"private, no-store"))
+                    message = {**message, "headers": response_headers}
                 await send(message)
             try:
                 await self.inner(scope, receive, timed_send)
@@ -467,7 +473,7 @@ def create_app(platform: Platform | None = None, resolver: IdentityResolver | No
     @app.get(f"/{API_VERSION}/records/{{kind}}")
     def list_records(kind: str, cursor: str | None = None, limit: int = 50,
                      ctx: AccessContext = Depends(ctx_dep)) -> dict[str, Any]:
-        if kind in HIDDEN_KINDS:
+        if kind in HIDDEN_KINDS or is_scoped_record(kind):
             raise HTTPException(404, "not a public record kind")
         limit = max(1, min(limit, 200))
         tx = platform.store.read()
@@ -506,9 +512,11 @@ def create_app(platform: Platform | None = None, resolver: IdentityResolver | No
 
     @app.get(f"/{API_VERSION}/records/{{kind}}/{{record_id:path}}")
     def get_record(kind: str, record_id: str, ctx: AccessContext = Depends(ctx_dep)) -> dict[str, Any]:
-        if kind in HIDDEN_KINDS:
+        if kind in HIDDEN_KINDS or is_scoped_record(kind):
             raise HTTPException(404, "not a public record kind")
         rec = platform.store.read().require(ctx.tenant_id, kind, record_id)
+        if is_scoped_record(kind, rec.state):
+            raise HTTPException(404, "not a public record")
         if kind == 'deviation_signal':
             platform.signals.get(ctx, record_id)
         if kind == 'case' and rec.state.get('workflow'):
@@ -899,4 +907,6 @@ def create_app(platform: Platform | None = None, resolver: IdentityResolver | No
     install_edge_api(platform, app, ctx_dep)
     from .cmo_datasets import install_cmo_api
     install_cmo_api(platform, app, ctx_dep)
+    from .diagnostics.api import install_diagnostics
+    install_diagnostics(app, platform, ctx_dep, development=auth_mode == "development_headers")
     return app

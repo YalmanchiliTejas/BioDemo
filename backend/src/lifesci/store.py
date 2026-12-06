@@ -37,6 +37,11 @@ DEFAULT_INDEXES: dict[str, tuple[str, ...]] = {
     "outcome": ("proposal_id",),
     "proposal": ("mission_id", "site_id"),
     "signature": ("record_id",),
+    "diagnostic_site_mapping": ("scope_key",),
+    "diagnostic_audit_event": ("scope_key",),
+    "diagnostic_sme_precedent": ("family",),
+    "diagnostic_check_outcome": ("packet_id",),
+    "diagnostic_qa_review": ("packet_id",),
     **{kind: ("site_id",) for kind in (
         "case", "evidence", "batch", "sample", "procedure_instance", "claim",
         "physical_analysis_context", "physical_model_dataset", "physical_model_checkpoint",

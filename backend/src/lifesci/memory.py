@@ -15,6 +15,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
+from .diagnostics import is_scoped_record
 from .identity import AccessContext
 from .ids import iso, new_id, parse_iso, utc_now
 
@@ -91,6 +92,8 @@ class MemoryGrants:
 
     def require_record(self, ctx: AccessContext, kind: str, state: dict[str, Any]) -> None:
         """For generic read paths: raises when the record is someone else's memory without a grant."""
+        if is_scoped_record(kind, state):
+            raise PermissionError("read this record through the scoped diagnostic workspace")
         owned = owner_of(self.store, ctx.tenant_id, kind, state)
         if owned is not None:
             self.require_read(ctx, *owned)
@@ -105,7 +108,7 @@ class MemoryGrants:
         return [o for o in out if o is not None]
 
     def readable(self, ctx: AccessContext, kind: str, state: dict[str, Any]) -> bool:
-        return all(self.can_read(ctx, *owned) for owned in self.memory_owners(ctx, kind, state))
+        return not is_scoped_record(kind, state) and all(self.can_read(ctx, *owned) for owned in self.memory_owners(ctx, kind, state))
 
     @staticmethod
     def require_owner_write(ctx: AccessContext, owner_id: str) -> None:
