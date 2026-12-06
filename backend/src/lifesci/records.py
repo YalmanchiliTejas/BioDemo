@@ -13,6 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from .diagnostics import is_scoped_record
 from .identity import AccessContext, IdentityService, authentication_assertion
 from .ids import content_hash, iso, new_id, utc_now
 from .store import ConflictError, RecordStore, Transaction
@@ -61,7 +62,8 @@ class SignatureService:
                             ctx.actor_id, meaning, iso(utc_now()), reason,
                             auth)
             tx.put(ctx.tenant_id, "signature", sig.signature_id, sig.to_dict(), expected_revision=None,
-                   action="sign", reason=reason, event_type="record.signed",
+                   action="sign", reason=reason,
+                   event_type=None if is_scoped_record(record_kind) else "record.signed",
                    event_payload={"record_kind": record_kind, "record_id": record_id,
                                   "revision": record.revision, "meaning": meaning, "actor_id": ctx.actor_id})
         return sig

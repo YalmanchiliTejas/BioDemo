@@ -69,10 +69,13 @@ DROP TABLE IF EXISTS idx;
 ALTER TABLE audit ADD COLUMN IF NOT EXISTS prev_hash TEXT;
 CREATE INDEX IF NOT EXISTS audit_chain ON audit (tenant_id, seq) WHERE prev_hash IS NOT NULL;
 CREATE INDEX IF NOT EXISTS revisions_by_actor_id ON aggregate_revisions (tenant_id, kind, ((state::jsonb) ->> 'actor_id'));
+CREATE INDEX IF NOT EXISTS revisions_by_family ON aggregate_revisions (tenant_id, kind, ((state::jsonb) ->> 'family'));
 CREATE INDEX IF NOT EXISTS revisions_by_grantee_id ON aggregate_revisions (tenant_id, kind, ((state::jsonb) ->> 'grantee_id'));
 CREATE INDEX IF NOT EXISTS revisions_by_mission_id ON aggregate_revisions (tenant_id, kind, ((state::jsonb) ->> 'mission_id'));
+CREATE INDEX IF NOT EXISTS revisions_by_packet_id ON aggregate_revisions (tenant_id, kind, ((state::jsonb) ->> 'packet_id'));
 CREATE INDEX IF NOT EXISTS revisions_by_proposal_id ON aggregate_revisions (tenant_id, kind, ((state::jsonb) ->> 'proposal_id'));
 CREATE INDEX IF NOT EXISTS revisions_by_record_id ON aggregate_revisions (tenant_id, kind, ((state::jsonb) ->> 'record_id'));
+CREATE INDEX IF NOT EXISTS revisions_by_scope_key ON aggregate_revisions (tenant_id, kind, ((state::jsonb) ->> 'scope_key'));
 CREATE INDEX IF NOT EXISTS revisions_by_site_id ON aggregate_revisions (tenant_id, kind, ((state::jsonb) ->> 'site_id'));
 
 -- 3. Tenant row-level security and append-only history ------------------------

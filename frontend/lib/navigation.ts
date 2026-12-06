@@ -1,5 +1,5 @@
 import { viewPages, type Icp } from './overview-views';
-import { Bell, Building2, ChartLine, ClipboardList, Download, Lock, SlidersHorizontal, Database, FlaskConical, FolderKanban, FolderOpen, LayoutDashboard, MessageSquare, PackageCheck, Radar, ScrollText, UserRound, type LucideIcon } from 'lucide-react';
+import { Bell, Building2, ChartLine, ClipboardList, Download, Lock, SlidersHorizontal, Database, FileSearch, FlaskConical, FolderKanban, FolderOpen, LayoutDashboard, MessageSquare, PackageCheck, Radar, ScrollText, UserRound, type LucideIcon } from 'lucide-react';
 
 /** One entry per destination; the sidebar, page breadcrumbs and quick find all read from this list. */
 export type NavItem = { label: string; href: string; icon: LucideIcon; description: string; guide?: string; keywords?: string };
@@ -19,6 +19,7 @@ export const NAV_GROUPS: NavGroup[] = [
     id: 'review', label: 'Review', items: [
       { label: 'Deliveries', href: '/cmo', icon: PackageCheck, guide: 'deliveries', description: 'Check CDMO files against their original sources', keywords: 'cmo cdmo upload verify batch coa export' },
       { label: 'Signals', href: '/signals', icon: Radar, description: 'Possible deviations detected from your data, triaged by the assistant', keywords: 'deviation alert excursion oos out of spec trend triage' },
+      { label: 'OOS triage', href: '/diagnostics', icon: FileSearch, description: 'Review out-of-specification evidence and rank verification checks', keywords: 'laboratory assay deviation metrology QA audit' },
       { label: 'Quality', href: '/quality', icon: FolderKanban, description: 'Prepare quality events, inspect evidence and complete local review', keywords: 'quality deviation investigation qa msat review impact sources' },
     ],
   },

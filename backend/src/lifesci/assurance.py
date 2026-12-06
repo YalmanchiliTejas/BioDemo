@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any, Iterable
 
+from .diagnostics import is_scoped_record
 from .identity import AccessContext, IdentityService
 from .ids import canonical_json, content_hash, iso, new_id, parse_iso, utc_now
 from .store import RecordStore
@@ -48,6 +49,8 @@ class AssuranceService:
             if wanted and kind not in wanted:
                 continue
             parsed = json.loads(state)
+            if is_scoped_record(kind, parsed):
+                continue
             if site_id and parsed.get("site_id") not in (None, site_id):
                 continue
             if content_hash(parsed) != digest:
