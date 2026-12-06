@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .cmo_schema import CMO_PG_DDL, CMO_PG_POLICIES, TABLES, cmo_grants
 from .store import _PG_DDL, _PG_RLS, _PG_UPGRADE, platform_grants
 
 ROLE = "lifesci_app"
@@ -68,27 +67,8 @@ END $$;
             _close_data_api(list(PLATFORM_TABLES), ["audit_seq_seq", "outbox_seq_seq"]))
 
 
-def cmo_sql() -> str:
-    return (_HEADER.format(source="src/lifesci/cmo_schema.py") + f"""--
--- CMO delivery verification records, normalized: each fact has one home row,
--- derived values are computed when read, and decisions are append-only receipts
--- in the platform `audit` table. Run after 0002_lifesci_platform.sql (it uses
--- that file's `audit` table and `{ROLE}` role).
-
--- 1. Tables and append-only decisions -------------------------------------------
-""" + CMO_PG_DDL.strip() + """
-
--- 2. Tenant row-level security --------------------------------------------------
-""" + CMO_PG_POLICIES.strip() + """
-
--- 3. Runtime role: insert-only except the columns the application updates -------
-""" + "".join(s + ";\n" for s in cmo_grants(ROLE)) + """
--- 4. Close the Supabase Data API ----------------------------------------------""" +
-            _close_data_api(list(TABLES), []))
-
-
 def render() -> dict[str, str]:
-    return {"0002_lifesci_platform.sql": platform_sql(), "0003_cmo_records.sql": cmo_sql()}
+    return {"0002_lifesci_platform.sql": platform_sql()}
 
 
 def write(folder: Path = MIGRATIONS) -> list[Path]:

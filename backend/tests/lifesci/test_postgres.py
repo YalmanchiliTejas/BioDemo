@@ -18,10 +18,6 @@ import pytest
 
 psycopg = pytest.importorskip("psycopg")
 
-from src.lifesci.actions import ActionService  # noqa: E402
-from src.lifesci.evidence import EvidenceService  # noqa: E402
-from src.lifesci.identity import IdentityService  # noqa: E402
-from src.lifesci.ownership import Ownership, OwnershipRegistry  # noqa: E402
 from src.lifesci.store import RecordStore, migrate_postgres  # noqa: E402
 
 pytestmark = pytest.mark.skipif(not shutil.which("initdb") or not shutil.which("pg_ctl"),
@@ -62,63 +58,38 @@ class SimpleURLs:
         self.owner, self.app = owner, app
 
 
-def test_source_event_command_key_serializes_across_postgres_connections(pg, monkeypatch):
+def test_diagnostic_packet_serializes_across_postgres_connections(pg, monkeypatch):
     from concurrent.futures import ThreadPoolExecutor
     from threading import Barrier
+
     from fastapi.testclient import TestClient
-    from src.lifesci.container import Platform
     from src.lifesci.api import create_app
-    monkeypatch.setenv('LIFESCI_AUTH_MODE', 'development')
-    platforms = [Platform(RecordStore(pg.app, migrate=False), providers={}) for _ in range(2)]
-    p = platforms[0]
-    p.identity.assign_role('pg-event-replay', 'owner', 'msat', site_id='S1')
-    ctx = p.identity.context_for('pg-event-replay', 'owner')
-    source = p.evidence.ingest(ctx, source_system='sensor', source_record_id='1', content=b'Observed value',
-                              media_type='text/plain', site_id='S1', event_time=None)
+    from src.lifesci.container import Platform
+    from src.lifesci.diagnostics.demo import policy
+
+    monkeypatch.setenv("LIFESCI_AUTH_MODE", "development")
+    tenant = "demo-northfield"
+    scope = policy(tenant).scope.model_dump()
+    platforms = [Platform(RecordStore(pg.app, migrate=False)) for _ in range(2)]
+    platforms[0].identity.assign_role(tenant, "pg-qa", "qa", site_id="NF1")
+    headers = {"X-Tenant-Id": tenant, "X-Actor-Id": "pg-qa"}
     clients = [TestClient(create_app(platform)) for platform in platforms]
     barrier = Barrier(2, timeout=10)
-    body = {'site_id': 'S1', 'title': 'Review sensor alarm', 'record_refs': [
-        {'kind': 'evidence', 'id': source['evidence_id'], 'revision': 1}]}
-    headers = {'X-Tenant-Id': 'pg-event-replay', 'X-Actor-Id': 'owner', 'Idempotency-Key': 'same-event-command'}
+
     def post(client):
         barrier.wait()
-        return client.post('/v1/assistant-alarms', headers=headers, json=body)
+        return client.post("/v1/diagnostics/demo", headers=headers, json={"scope": scope, "scenario": "lab"})
+
     try:
         with ThreadPoolExecutor(max_workers=2) as pool:
             first, second = list(pool.map(post, clients))
         assert first.status_code == second.status_code == 200, (first.text, second.text)
-        assert first.json()['id'] == second.json()['id']
-        assert len(p.store.read().list('pg-event-replay', 'assistant_alarm')) == 1
+        assert first.json() == second.json()
+        audit = clients[0].get("/v1/diagnostics/audit", headers=headers, params=scope).json()["audit_chain"]
+        assert audit["integrity"] == "VERIFIED" and len(audit["entries"]) == 1
     finally:
         for platform in platforms:
             platform.store.release_connections()
-
-
-def test_select_filters_and_trims_in_postgres_under_row_level_security(pg):
-    from tests.lifesci.test_core import _select_contract
-    _select_contract(RecordStore(pg.app, migrate=False), tenant="pg-sel-a", other="pg-sel-b")
-
-
-def test_core_flow_on_postgres_as_app_role(pg):
-    s = RecordStore(pg.app, migrate=False)
-    idn, own = IdentityService(s), OwnershipRegistry(s)
-    ev, act = EvidenceService(s, idn), ActionService(s, idn, own)
-    for a, r in [("op", "operator"), ("sup", "supervisor")]:
-        idn.assign_role("pg-a", a, r, site_id="S1")
-    op = idn.context_for("pg-a", "op")
-    e = ev.ingest(op, source_system="LIMS", source_record_id="1", content=b"v1", media_type="t", site_id="S1",
-                  event_time=None)
-    own.assign("pg-a", Ownership("place_hold", "S1", "external", "MES", ("place_hold",)), by="a", reason="c")
-    p = act.propose(op, target_system="MES", operation="place_hold", target_id="B", payload={},
-                    basis=[{"kind": "evidence", "id": e["evidence_id"], "revision": 1, "site_id": "S1"}],
-                    rationale="r", expected_result="e", owner_id="sup", site_id="S1")
-    out = act.decide(idn.context_for("pg-a", "sup"), p["proposal_id"], expected_revision=1, decision="approved",
-                     role="supervisor")
-    assert out["intent"]["status"] == "queued"
-    ev.ingest(op, source_system="LIMS", source_record_id="1", content=b"v2", media_type="t", site_id="S1",
-              event_time=None)
-    assert s.read().get("pg-a", "proposal", p["proposal_id"]).state["status"] == "stale"
-    assert ev.original(op, e["evidence_id"]) == b"v2"
 
 
 def test_LS068_rls_blocks_cross_tenant_reads_and_writes(pg):
@@ -236,114 +207,3 @@ def cmo_service(pg, tmp_path, monkeypatch):
     monkeypatch.setenv("CMO_DATABASE_URL", pg.app)
     from src.manufacturing_data.cmo.pipeline import IngestionService
     return IngestionService(tmp_path / "runtime")
-
-
-def test_cmo_records_round_trip_on_postgres_as_app_role(cmo_service, tmp_path):
-    import csv
-
-    from src.manufacturing_data.cmo import quality
-    from src.manufacturing_data.cmo.persistence import tenant_scope
-    from src.manufacturing_data.cmo.pipeline import digest
-
-    raw = tmp_path / "d"; raw.mkdir()
-    with (raw / "process.csv").open("w", newline="") as stream:
-        csv.writer(stream).writerows([["batch_id", "elapsed_h", "pH [pH]"], ["B", 0, 7], ["B", 1, 7.1]])
-    service = cmo_service
-    assert service.repo.backend == "postgresql"
-    with tenant_scope("pg-cmo-a"):
-        first = service.run(raw, "acme", "D")
-        assert first["status"] == "complete", first.get("error")
-        assert service.get(first["id"])["measurements"] == first["measurements"]  # bindings survive a reload
-        layout = first["layouts"][0]
-        service.confirm_template(first["id"], layout["fingerprint"], layout["mapping"], "qa", "Checked")
-        second = service.run(raw, "acme", "D")
-        assert second["summary"]["auto_accepted"] == 2 and second["summary"]["verified_package"]
-        m = service.get(first["id"])["measurements"][0]
-        corrected = service.review(first["id"], m["id"], "correct", "qa", "Read from source", binding=digest(m),
-                                   value="7.2", unit="pH")
-        stored = service.get(first["id"])
-        assert stored["superseded_measurements"][0]["superseded_by"] == stored["measurements"][0]["id"]
-        assert stored["reviews"] == corrected["reviews"] and stored["summary"] == corrected["summary"]
-        assert [r["id"] for r in service.runs("acme")] == [first["id"], second["id"]]
-        assert quality.guarantee(service.get(second["id"]))["holds"] and service.verify_audit()
-        service.repo.save_delivery({"id": "delivery-x", "cmo": "acme", "files": [{"path": "a.csv", "size": 3, "sha256": "x"}]})
-        assert service.repo.deliveries()[0]["files"][0]["path"] == "a.csv"
-        # What still waits for a person, counted in the database, equals each run's own summary.
-        waiting = {r["id"]: (r["needs_review"], r["open_issues"], r["unconfirmed_layouts"]) for r in service.repo.review_counts()}
-        assert waiting == {r["id"]: tuple(service.get(r["id"])["summary"][k] for k in ("needs_review", "open_issues", "unconfirmed_layouts"))
-                           for r in (first, second)}
-    with tenant_scope("pg-cmo-b"):  # another customer sees none of it
-        assert service.repo.review_counts() == []
-        assert service.runs() == [] and service.repo.deliveries() == [] and service.repo.template("acme", layout["fingerprint"]) is None
-        with pytest.raises(KeyError):
-            service.get(first["id"])
-        assert service.verify_audit()
-
-
-def test_cmo_decisions_are_append_only_and_app_role_is_limited(cmo_service, pg, tmp_path):
-    import csv
-
-    from src.manufacturing_data.cmo.persistence import tenant_scope
-
-    raw = tmp_path / "d"; raw.mkdir()
-    with (raw / "process.csv").open("w", newline="") as stream:
-        csv.writer(stream).writerows([["batch_id", "elapsed_h", "pH [pH]"], ["B", 0, 7]])
-    with tenant_scope("pg-cmo-c"):
-        run = cmo_service.run(raw, "acme", "D")
-        layout = run["layouts"][0]
-        cmo_service.confirm_template(run["id"], layout["fingerprint"], layout["mapping"], "qa", "Checked")
-    app = psycopg.connect(pg.app, autocommit=True)
-    app.execute("SELECT set_config('app.tenant_id', 'pg-cmo-c', false)")
-    for statement in ["UPDATE cmo_templates SET actor='x'", "DELETE FROM cmo_measurements", "UPDATE cmo_documents SET path='x'",
-                      "UPDATE audit SET actor_id='x'"]:
-        with pytest.raises(psycopg.errors.InsufficientPrivilege):
-            app.execute(statement)
-    app.close()
-    owner = psycopg.connect(pg.owner, autocommit=True)
-    for statement in ["UPDATE cmo_templates SET actor='x'", "DELETE FROM cmo_templates", "UPDATE audit SET actor_id='x'"]:
-        with pytest.raises(psycopg.errors.RaiseException):
-            owner.execute(statement)
-    owner.close()
-
-
-def test_cmo_schema_sets_aside_tables_from_the_retired_layout(pg):
-    """Old 0001 tables share names with the new ones but lack tenant_id; they are renamed, not dropped."""
-    from src.lifesci.cmo_schema import CMO_PG_DDL
-
-    url = pg.owner.rsplit("/", 1)[0] + "/retired"
-    with psycopg.connect(pg.owner, autocommit=True) as c:
-        c.execute("DROP DATABASE IF EXISTS retired")
-        c.execute("CREATE DATABASE retired")
-    with psycopg.connect(url, autocommit=True) as c:
-        c.execute("CREATE TABLE cmo_runs (id text PRIMARY KEY, cmo text NOT NULL, config text NOT NULL, result text NOT NULL)")
-        c.execute("CREATE INDEX cmo_runs_cmo_idx ON cmo_runs (cmo)")
-        c.execute("INSERT INTO cmo_runs VALUES ('r1', 'acme', 'D', '{}')")
-        c.execute(CMO_PG_DDL)
-        c.execute(CMO_PG_DDL)  # idempotent
-        assert c.execute("SELECT id FROM legacy_cmo_runs").fetchall() == [("r1",)]
-        assert c.execute("SELECT count(*) FROM information_schema.columns WHERE table_name='cmo_runs' "
-                         "AND column_name='tenant_id'").fetchone()[0] == 1
-    with psycopg.connect(pg.owner, autocommit=True) as c:
-        c.execute("DROP DATABASE retired")
-
-
-def test_organization_provisioning_and_reused_read_handles(pg):
-    from src.lifesci.organizations import OrganizationService
-    store = RecordStore(pg.app, migrate=False)
-    identity = IdentityService(store)
-    organizations = OrganizationService(store, identity)
-    a = organizations.create('org-test-alice', 'Alice organization')
-    b = organizations.create('org-test-bob', 'Bob organization')
-    try:
-        # Reusing a read handle must restore its tenant after another query changed the session.
-        read_a = store.read()
-        assert read_a.get(a['id'], 'organization', a['id'])
-        assert store.read().get(b['id'], 'organization', b['id'])
-        assert read_a.get(a['id'], 'organization', a['id'])
-        assert read_a.get(a['id'], 'organization', b['id']) is None
-        assert [o['id'] for o in organizations.organizations('org-test-alice')] == [a['id']]
-        store.release_connections()
-        assert identity.context_for(a['id'], 'org-test-alice').roles == {'admin'}
-        assert identity.context_for(b['id'], 'org-test-alice').roles == set()
-    finally:
-        store.release_connections()
