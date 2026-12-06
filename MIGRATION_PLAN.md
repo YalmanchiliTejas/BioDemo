@@ -32,26 +32,26 @@ The pre-change tracked tree contains 2,747 entries, including 59 Next.js page en
 
 The route inventory is reproducible through `git ls-files 'frontend/app/**/page.tsx'` and the backend's `/v1/openapi.json`. Prompt and model ownership is traceable via `rg -n -i '\bprompt\b' backend/src/lifesci` and the benchmark directories above. Implementation changes and measured verification are recorded in [SIEVANCE_ARCHITECTURE_CHANGES.md](SIEVANCE_ARCHITECTURE_CHANGES.md).
 
-### Pre-migration route inventory
+### Pre-migration route inventory (archived filenames)
 
 | Backend route owner | Registered decorators by method |
 | --- | --- |
-| [`alerts.py`](backend/src/lifesci/alerts.py) | GET 3, POST 4 |
-| [`api.py`](backend/src/lifesci/api.py) | GET 30, POST 33 |
-| [`cmo_datasets.py`](backend/src/lifesci/cmo_datasets.py) | GET 3, POST 3 |
-| [`demo.py`](backend/src/lifesci/demo.py) | GET 2, POST 2 |
-| [`edge.py`](backend/src/lifesci/edge.py) | POST 2 |
-| [`fermentation/api.py`](backend/src/lifesci/fermentation/api.py) | GET 2, POST 3 |
-| [`lyophilization/api.py`](backend/src/lifesci/lyophilization/api.py) | GET 1, POST 3 |
-| [`organization_api.py`](backend/src/lifesci/organization_api.py) | GET 3, POST 4 |
-| [`process_engineering/api.py`](backend/src/lifesci/process_engineering/api.py) | GET 11, POST 16 |
-| [`quality_workflow_api.py`](backend/src/lifesci/quality_workflow_api.py) | GET 7, POST 8 |
-| [`signals.py`](backend/src/lifesci/signals.py) | GET 3, POST 4 |
-| [`suite_api.py`](backend/src/lifesci/suite_api.py) | GET 8, POST 34 |
-| [`triage.py`](backend/src/lifesci/triage.py) | GET 1, POST 1 |
-| [`workflow_api.py`](backend/src/lifesci/workflow_api.py) | GET 5, POST 21 |
-| [`worklist.py`](backend/src/lifesci/worklist.py) | GET 2 |
-| [`workspace_tasks_api.py`](backend/src/lifesci/workspace_tasks_api.py) | GET 11, POST 20 |
+| `alerts.py` | GET 3, POST 4 |
+| `api.py` | GET 30, POST 33 |
+| `cmo_datasets.py` | GET 3, POST 3 |
+| `demo.py` | GET 2, POST 2 |
+| `edge.py` | POST 2 |
+| `fermentation/api.py` | GET 2, POST 3 |
+| `lyophilization/api.py` | GET 1, POST 3 |
+| `organization_api.py` | GET 3, POST 4 |
+| `process_engineering/api.py` | GET 11, POST 16 |
+| `quality_workflow_api.py` | GET 7, POST 8 |
+| `signals.py` | GET 3, POST 4 |
+| `suite_api.py` | GET 8, POST 34 |
+| `triage.py` | GET 1, POST 1 |
+| `workflow_api.py` | GET 5, POST 21 |
+| `worklist.py` | GET 2 |
+| `workspace_tasks_api.py` | GET 11, POST 20 |
 
 | Frontend route group | Pages |
 | --- | --- |
@@ -61,3 +61,46 @@ The route inventory is reproducible through `git ls-files 'frontend/app/**/page.
 | `(onboarding)` | 3 |
 | `(operator)` | 3 |
 | `(public)` | 5 |
+
+## Diagnostic-only edition
+
+The later pruning request supersedes the earlier decision to ship the full platform alongside diagnostics. The starting revision is `cf772e4` with 2,496 tracked paths and 205.05 MiB of uncompressed tracked blobs. That includes 80 paths and 63.57 MiB under `frontend/.next-case-study-cleanup/`.
+
+A QA reviewer needs to open a batch, inspect an auditable basis, and record the next check. MSAT needs the separate equipment sandbox. Site owners need the mapping and audit views. A navigation-only change would hide features while retaining their deployment weight and routes. The selected change reduces the composition root to diagnostic services plus authentication, organization membership, and versioned records. It keeps the existing diagnostic contracts, normalized source data, audit scope, and QA signature bindings. PostgreSQL schemas already deployed retain their historical app records. The cost is that assistant, benchmark, connector-specific and non-diagnostic platform workflows are recoverable from pre-prune Git history only.
+
+| Pillar | Pruning decision and check |
+| --- | --- |
+| Easy to Start | Sign-in lands directly in diagnostics. A seeded QA account can run a sample with one click from the workspace. |
+| Easy to Trust | Keep unit mapping validation, model hash verification, signed reviews, scoped evidence and audit exports. Run the diagnostic tests against the reduced composition. |
+| Easy to Act | Keep ranked checks, outcome entry, QA verification, the MSAT sandbox, and evidence export. Check each view and its API from the remaining shell. |
+| Easy to Adopt | Reuse sign-in, organization membership, versioned records, and both SQLite and PostgreSQL. Build the frontend and API without the retired runtime or model dependencies. |
+
+The product's systems of record remain authoritative under ADR 0001. Existing record storage implements the part of ADR 0002 needed here. ADR 0003 describes the earlier mission runtime, which is archived as part of this product scope change. No data-drop migration or Git-history rewrite is part of the pruning.
+
+### Keep list
+
+- The diagnostic package and pinned artifact, synthetic fixtures, diagnostic tests, and the workspace's four views.
+- Existing identity, Supabase and OIDC verification, organization membership selection, local test accounts, versioned record storage, and QA signature verification.
+- Typed site mapping and LIMS parsing, policy-enrolled canonical intake, diagnostic REST/MCP interfaces, and JSON/PDF audit exports.
+- Local startup, PostgreSQL migration tooling, the core container, and validation CI.
+
+### Remove from the active tree
+
+- Generic assistant and RAG, mission scheduling, model gateways, multi-agent work, local executors, unrelated process simulators and product demos, and the broad dashboards and marketing pages.
+- Benchmark programs and replay logs, evaluations, archived data and research assets, generated frontend builds, unrelated tutorials and screenshots, and unused frontend dependencies.
+- Legacy deployment paths tied to the retired services. Existing checked-in schemas and UI routes will be verified after the prune. Historical materials are recoverable at `cf772e4`.
+
+### Pruning results
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Files in the active tree | 2,496 | 86 |
+| Uncompressed active tree size | 205.05 MiB | 1.10 MiB |
+| Authored frontend route pages | 60 | 4 |
+| Application HTTP surface | Diagnostic API plus 251 legacy route decorators | 23 OpenAPI operations in development, including auth and health |
+
+The change removes 2,414 tracked paths. Frontend package pruning removed 112 installed packages. Local-only public export artifacts were moved to `.sievance-local-archive/public/` so the static frontend serves just its shared branding asset. Older generated frontend builds were cleared. The size figures exclude Git history, installed dependencies, and ignored local datasets.
+
+All 42 tests in the reduced backend suite passed, including PostgreSQL tenant isolation, append-only history, SQLite upgrade, auth, mapping, diagnostic replay, citations, and REST/MCP access. The frontend type check and production build passed. Browser verification covered local QA sign-in, triage, source inspection, the sandbox, mapping, and audit at desktop and mobile widths. The reduced API could also read a packet saved before pruning. The backend wheel contains the frozen artifact, and the local Docker Compose configuration validated. Production deployment is a separate operator action.
+
+Use `git diff --name-status cf772e4` for the complete file-by-file audit. Archived files are recoverable at `cf772e4`. The frozen model, its inference implementation, and its equipment calculations match that revision.
