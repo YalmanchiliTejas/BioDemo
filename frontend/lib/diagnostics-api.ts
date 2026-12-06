@@ -1,5 +1,4 @@
-import { authHeaders, authMode, redirectToSignIn, SIGNED_OUT_MESSAGE } from './auth';
-import { PROCESS_API } from './process-api';
+import { API, authHeaders, redirectToSignIn, SIGNED_OUT_MESSAGE } from './auth';
 
 export type Scope = { tenant_id: string; site_id: string; product_scope: string };
 export type ScopeOption = {
@@ -74,13 +73,13 @@ export const decisionLabels: Record<Decision, string> = {
 };
 
 async function request(path: string, body?: unknown) {
-  const response = await fetch(`${PROCESS_API}/v1/diagnostics${path}`, {
+  const response = await fetch(`${API}/v1/diagnostics${path}`, {
     method: body === undefined ? 'GET' : 'POST',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: 'no-store',
   });
-  if (response.status === 401 && authMode() === 'supabase') {
+  if (response.status === 401) {
     redirectToSignIn();
     throw new Error(SIGNED_OUT_MESSAGE);
   }

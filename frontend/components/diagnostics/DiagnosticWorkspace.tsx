@@ -2,7 +2,6 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowRight, ClipboardList, FileSearch, FlaskConical, History, Play, ScrollText, SlidersHorizontal } from 'lucide-react';
-import { WorkspacePageHeader } from '@/components/shell/WorkspacePageHeader';
 import {
   decisionLabels, diagnosticRequest, scopeQuery, type Catalog, type EvidencePacket, type PacketSummary, type ScopeOption,
 } from '@/lib/diagnostics-api';
@@ -32,12 +31,16 @@ export function DiagnosticWorkspace() {
   }, [retry]);
   const option = catalog?.scopes[selected];
   return <div className={`workspace-page ${styles.root}`}>
-    <WorkspacePageHeader title="OOS & deviation triage" description="Review an assay result, trace its evidence, and decide which physical check to run next."
-      actions={option ? <label className={styles.inlineLabel}>Product scope
+    <header className="page-heading">
+      <div><h1>OOS &amp; deviation triage</h1>
+        <p>Review an assay result, trace its evidence, and decide which physical check to run next.</p>
+      </div>
+      {option ? <label className={styles.inlineLabel}>Product scope
         {catalog.scopes.length > 1 ? <select value={selected} onChange={event => setSelected(Number(event.target.value))}>
           {catalog.scopes.map((item, index) => <option value={index} key={scopeQuery(item.scope)}>{item.site_label} / {item.product_label}</option>)}
         </select> : <strong>{option.product_label}</strong>}
-      </label> : undefined} />
+      </label> : null}
+    </header>
     {error && <div className={styles.panel}><p className={styles.error} role="alert">{error}</p>
       <button className="chrome-button" type="button" onClick={() => { setError(''); setRetry(value => value + 1); }}>Retry</button>
     </div>}
