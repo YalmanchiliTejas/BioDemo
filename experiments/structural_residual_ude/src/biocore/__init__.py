@@ -1,1 +1,0 @@
-"""Isolated bioprocess modeling experiments."""

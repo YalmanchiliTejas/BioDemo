@@ -1,24 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
-name = "sievance-diagnostics"
+name = "sievance-document-ingestion"
 version = "0.1.0"
-description = "Evidence-linked diagnostic triage for manufacturing quality teams"
+description = "Source-linked OCR and human verification"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115,<1",
     "uvicorn>=0.32,<1",
     "pydantic>=2,<3",
-    "psycopg[binary]>=3.2,<4",
-    "PyJWT[crypto]>=2.10,<3",
-    "reportlab>=4,<5",
+    "Pillow>=11,<13",
+    "pypdfium2>=4.30,<6",
 ]
 
 [project.optional-dependencies]
 test = ["pytest>=8,<10", "httpx>=0.27,<1"]
-aws-lambda = ["mangum>=0.19,<1"]
 
 [tool.setuptools.packages.find]
 include = ["src*"]
 namespaces = false
 
 [tool.setuptools.package-data]
-"src.lifesci.diagnostics" = ["frozen_assay_model.json"]
+"src.lifesci.document_extraction" = ["calibration-example.pdf", "calibration-example.json"]
