@@ -54,4 +54,4 @@ Supply at least two trusted sampler functions for the same checkpoint and task. 
 4. Give failures zero. Also give zero when `Q <= Qref + 0.01`. Otherwise use `(Q - Qref) / (1 - Qref)`. Reject impossible floors before sampling. These thresholds are configurable engineering defaults. Efficiency has no reward weight pending calibration. Record action counts and compare cost among passing trials.
 5. Drop all-zero groups and groups with population standard deviation at most 1e-8. For retained groups normalize each return with `(r - mean) / (std + 1e-8)`. Use [summarize](grpo.py) on all records to monitor attempts, dropped groups and failure reasons per family, asset and archetype. Investigate systematic failures before collecting more SFT examples.
 
-The trainer still needs checkpoint sampling, policy optimization and independent checkpoint evaluation. The local demo updates no weights and requires no DagsHub or cluster connection.
+The [training commands](../training/README.md) connect checkpoint sampling, policy optimization and independent checkpoint evaluation. The local scripted demo updates no weights and requires no DagsHub or cluster connection.

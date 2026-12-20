@@ -1,4 +1,4 @@
-"""Plan held-out evaluation of a frozen checkpoint."""
+"""Run held-out evaluation of a frozen checkpoint."""
 
 from ._plan import evaluation_plan
 

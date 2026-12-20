@@ -36,7 +36,7 @@ def record(directory: Path):
     def demonstrate(prompt):
         action = next(teacher)
         rows.append(dict(prompt=prompt, completion=json.dumps(action, separators=(",", ":")),
-                         source="synthetic_teacher", manifest_id=manifest))
+                         source="synthetic_teacher", equipment_id=goal["equipment_id"], manifest_id=manifest))
         return action
 
     bundle = run_agent_from_split(goal, manifest_id=manifest, clean_file=directory/"split"/CLEAN,

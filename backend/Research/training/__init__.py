@@ -1,1 +1,1 @@
-"""Command-line plans for future agent training and evaluation."""
+"""Command-line agent training and evaluation."""

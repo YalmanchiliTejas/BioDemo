@@ -1,4 +1,4 @@
-"""Plan validation of a checkpoint."""
+"""Run validation of a checkpoint."""
 
 from ._plan import evaluation_plan
 

@@ -12,7 +12,7 @@ from .registry import describe, equations_for, get_textbook_equations
 def run(context, *, family, planner, preview=None, load_split=None, port=30000, max_steps=None, request=None,
         machine=False, demonstration=None, sample=None):
     if sample is not None and (request is not None or demonstration is not None or
-                               planner.get("source") != "training_rollout"):
+                               planner.get("source") not in ("training_rollout", "checkpoint_evaluation")):
         raise ValueError("Keep trainer sampling separate from demonstrations and served inference.")
     if demonstration is not None and (request is not None or planner != {"source": "demonstration"}):
         raise ValueError("Identify demonstrations separately from model-generated actions.")
