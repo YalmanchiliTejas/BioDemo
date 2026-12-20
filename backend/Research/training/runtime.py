@@ -33,6 +33,12 @@ def _sft(policy, optimizer, data, debug, stage):
         debug.log(stage, "update", dict(loss=loss.item(), gradient_norm=norm,
                                         target_tokens=len(turn[1]), learning_rate=optimizer.param_groups[0]["lr"]))
         debug.progress(i)
+        if stage == "cold-start" and (i==1 or i%100==0):
+            state = dict(step=i, actions=data.count, cumulative_nll=total, optimizer=optimizer.state_dict(),
+                         adapters=[p.detach().cpu() for p in policy.params], data=data.metrics["examples_sha256"])
+            tmp = debug.path/"latest.tmp"
+            torch.save(state,tmp)
+            tmp.replace(debug.path/"latest.pt")
     return dict(updates=data.count, mean_action_nll=total/data.count)
 
 

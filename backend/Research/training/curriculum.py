@@ -62,6 +62,26 @@ def _teacher(row, max_steps):
 
 
 def cold_start(data, args, debug=None):
+    if getattr(args, "cold_cache", None):
+        folder = Path(args.cold_cache)
+        check = json.loads((folder/"verified.json").read_text())
+        actions = folder/"actions.jsonl"
+        if (check["source"] != data.receipt() or sha(actions) != check["examples_sha256"]
+                or args.max_steps != 24):
+            raise ValueError("Cached teacher release mismatch.")
+        rows = iter(RecordedActions(actions, check).rows())
+        count = halts = 0
+        for episode in data.rows():
+            halts += int(episode.reviewed_halt is not None)
+            for action in episode.actions:
+                row = next(rows, None)
+                if (not row or row.manifest_id != episode.manifest_id or
+                        row.equipment_id != episode.rubric.goal.equipment_id or json.loads(row.completion) != action):
+                    raise ValueError("Cached teacher action mismatch.")
+                count += 1
+        if next(rows, None) or count != check["actions"] or halts != check["reviewed_halts"]:
+            raise ValueError("Cached teacher count mismatch.")
+        return RecordedActions(actions, dict(actions=count, episodes=data.count, reviewed_halts=halts))
     if debug:
         debug.begin("cold-start", "replay", data.count)
     path = Path(args.output)/"cold-start-actions.jsonl"

@@ -1,0 +1,65 @@
+# Figure 4 cold-start run 506649
+
+The goal is to teach Inkling 2 Mini Base to choose and use the 17 machine tools. This is one supervised epoch. There is no bridge, GRPO, evaluation or deployment in this job. See [the decision log](fig4-decisions.tsv) and the runtime files below for evidence.
+
+## Data
+
+The synthetic training release contains 500 model submissions that beat the private reference and passed the equipment, error and physics checks, plus 15 scripted stops for insufficient range. It has 9,136 supervised actions and 17 distinct tool sequences. The final replay checked each completion against the public state. The two tablet press pilot records with unresolved evidence are excluded. A script checked the demonstrations. They have no human sign-off or real manufacturing validation. Equipment revisions from a simulated family are related examples.
+
+| Family | Successful submissions |
+|---|---:|
+| Pump | 90 |
+| Compaction | 60 |
+| Dryer | 60 |
+| Heat | 60 |
+| Pipe | 60 |
+| Valve | 60 |
+| Compressor | 60 |
+| Empty freeze dryer | 50 |
+
+The 500 builds include 73 constant calibrations, 275 bounded direct fits and 152 indirect corrections. Of those indirect fits, 76 selected Bayesian ridge and 76 selected a Gaussian process. The classifier can still learn shortcuts. For example, 401 demonstrations choose the second preview and 99 choose the first. Check this bias on unseen equipment before any promotion. All 500 used calculate and residual analysis, 249 used identify_gaps, 332 used leave-one-batch-out diagnostics.
+
+## Parameters submitted
+
+| Setting | Value |
+|---|---|
+| Base | thinkingmachines/Inkling-2-Mini-Base at b733a3f3232b24bf3f8015d80ca16705d972d40a |
+| Resources | Scholar gpu partition, two A40s, 10 CPUs, 135 GB host memory, four-hour limit |
+| Environment | Anaconda rl, Python 3.11, scratch package directory inkling-py311, Torch 2.14.1, Transformers 5.27.1, PEFT 0.22.0 |
+| Adaptation | LoRA rank 8, alpha 16, dropout 0, last two text attention blocks, query and value projections |
+| Objective | Mean negative log probability of completion tokens including newline and EOS |
+| Optimizer | AdamW, learning rate 0.0001, weight decay 0, gradient norm limit 1, one update per action |
+| Limits | 24 tool actions, 32,768 context tokens, 4,096 generation tokens, seed 42 |
+| Observed input lengths | 44,213,951 combined tokens, maximum 12,198 per row, 3,072 rows over 6,000 |
+| Dtype | Native loader expands expert weights into BF16 with selected FP32 modules |
+| Artifacts | Adapter and receipt after one epoch. Latest training state at step 1 and every 100 updates |
+
+The four-hour window allows at most 1.58 seconds per update before accounting for loading and checkpoint writes. A time limit can stop an unfinished epoch. A saved intermediate state does not automatically restart this job.
+
+## Inspect progress on Scholar
+
+All paths are under `$SCRATCH/sievance/training`. Use `fig4-500-v1/report.json` for coverage, `fig4-ready-v1/verified.json` for the replay receipt and `fig4-job-v1/job-506649.log` for Slurm output. Only a final receipt and result establish successful completion.
+
+```sh
+cd "$SCRATCH/sievance/training"
+squeue -j 506649
+sacct -j 506649 --format=JobID,State,ExitCode,Elapsed,MaxRSS
+tail -n 5 runs/506649/train/debugging/metrics.jsonl
+module load anaconda
+conda activate rl
+tensorboard --host 127.0.0.1 --port 6006 --logdir runs/506649/train/debugging/tensorboard
+```
+
+Use the SSH forwarding command in [the training guide](README.md). Look for loss, gradient norm, target lengths, throughput and time remaining. Reward plots begin with bridge and GRPO jobs. The Slurm notification request is END,FAIL to the submitting account.
+
+## Rebuild in fresh directories
+
+```sh
+pkg=backend.Research.training
+python -m "$pkg.cold_release" work --stop 34 --workers 6
+python -m "$pkg.cold_release" work --chamber --stop 50 --workers 3
+python -m "$pkg.cold_release" work --release release --workers 6
+python -m "$pkg.prepare_teachers" release ready --workers 6
+```
+
+Use the cache only with its original trusted release. Restrict both directories to the training worker. Rerun verification after any change. Hash checks detect data changes and do not authenticate the publisher.

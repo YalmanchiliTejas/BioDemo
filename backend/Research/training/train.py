@@ -17,6 +17,7 @@ def main():
     parser = plan_parser("Train a machine-design agent")
     parser.add_argument("--method", choices=METHODS, help="Omit to leave the strategy undecided")
     parser.add_argument("--sft-data", help="Machine demonstration JSONL path")
+    parser.add_argument("--cold-cache", help="Private verified action replay from prepare_teachers")
     parser.add_argument("--cold-data", help="Reviewed, replayable whole teacher trajectories")
     parser.add_argument("--cold-epochs", type=int, choices=(1, 2), default=1)
     parser.add_argument("--bridge-data", help="Separate training tasks for rejection sampling")

@@ -1,0 +1,7 @@
+ts	phase	decision	why	evidence	result
+2026-12-20T05:51:48Z	data	Use 500 private-graded submissions and 15 scripted coverage halts	Train every advertised tool with distinct simulated histories and include evidence stops	fig4-500-v1/report.json	All 17 tools, eight families, 17 different sequences
+2026-12-20T05:51:48Z	replay	Replay the release before allocating GPUs	Verify the exact public prompts and actions independently of private labels	fig4-ready-v1/verified.json	9,136 actions verified on Scholar
+2026-12-20T05:51:48Z	model	Load Inkling 2 Mini Base from scratch using a separate rl package directory	The default Transformers loader cannot recognize this model	models/inkling-base-b733a3f3232b24bf3f8015d80ca16705d972d40a/config.json	Tokenization verified
+2026-12-20T05:51:48Z	submit	Submit one cold-start epoch on two A40s with Slurm mail	Leave bridge and GRPO for separate tasks	Slurm 506649	Queued
+2026-12-20T05:56:45Z	coverage	Verify the entire action cache against teacher completions on Scholar	Check input lengths before allocating GPU memory	fig4-ready-v1/verified.json	9,136 rows, longest 12,198 tokens
+2026-12-20T05:56:45Z	memory	Keep experimental chunking outside the submitted job	The longest prompt needs over 13 GiB for a single FP32 attention matrix	tests/test_attention_chunks.py	Local comparisons passed. Scholar sliding attention passed but full-attention test lacked key and value arguments. No patch applied to job 506649.

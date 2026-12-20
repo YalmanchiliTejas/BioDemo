@@ -5,7 +5,7 @@ from pathlib import Path
 
 import torch
 from peft import LoraConfig, PeftModel, get_peft_model
-from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig
+from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer, GenerationConfig
 
 from .inputs import sha
 
@@ -26,9 +26,17 @@ class Policy:
         self.eos = self.tokenizer.eos_token_id
         if self.eos is None:
             raise ValueError("Require a tokenizer with an EOS token.")
-        model = AutoModelForCausalLM.from_pretrained(
-            args.model, local_files_only=True, use_safetensors=True,
-            dtype=torch.bfloat16 if self.device.type == "cuda" and torch.cuda.is_bf16_supported() else torch.float32)
+        config = AutoConfig.from_pretrained(args.model, local_files_only=True)
+        inkling = config.model_type == "inkling2_loop"
+        targets = "all-linear"
+        if inkling:
+            from .inkling_loader import TARGETS, load_inkling
+            model = load_inkling(args.model, config)
+            targets = TARGETS
+        else:
+            model = AutoModelForCausalLM.from_pretrained(
+                args.model, local_files_only=True, use_safetensors=True,
+                dtype=torch.bfloat16 if self.device.type == "cuda" and torch.cuda.is_bf16_supported() else torch.float32)
         self.limit = min(args.context, getattr(model.config, "max_position_embeddings", args.context))
         self.max_tokens = args.max_tokens
         self.tail_only = "logits_to_keep" in inspect.signature(model.forward).parameters
@@ -37,9 +45,18 @@ class Policy:
                                                    local_files_only=True)
         else:
             self.model = get_peft_model(model, LoraConfig(
-                task_type="CAUSAL_LM", target_modules="all-linear", r=args.rank, lora_alpha=2*args.rank))
+                task_type="CAUSAL_LM", target_modules=targets, r=args.rank, lora_alpha=2*args.rank))
         # GRPO needs identical dropout-free distributions for sampling and rescoring.
-        self.model.to(self.device).eval()
+        if not inkling:
+            self.model.to(self.device)
+        self.model.eval()
+        if inkling and training:
+            model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+            for layer in model.model.language_model.layers[-2:]:
+                layer.train()
+                for module in layer.modules():
+                    if getattr(module, "attention_dropout", 0):
+                        raise ValueError("Require dropout-free checkpointing.")
         self.params = [p for p in self.model.parameters() if p.requires_grad]
         if training and not self.params:
             raise ValueError("No trainable adapters.")
@@ -79,7 +96,7 @@ class Policy:
         n = len(completion)
         opts = {"logits_to_keep": n} if self.tail_only else {}
         logits = self.model(input_ids=ids[:, :-1], use_cache=False, **opts).logits[0, -n:].float()
-        return logits.gather(1, ids[0, -n:, None]).squeeze(1) - logits.logsumexp(-1)
+        return logits.gather(1, ids[0, -n:, None].to(logits.device)).squeeze(1) - logits.logsumexp(-1)
 
     def snapshot(self):
         return [p.detach().clone() for p in self.params]

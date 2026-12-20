@@ -21,11 +21,14 @@ if (( !preview )); then
     export PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1
     packages=${RL_PACKAGES:-$SCRATCH/sievance/training/rl-py311-v1}
     export PYTHONPATH="$PWD:$PWD/calibration/src:$packages"
+    export TMPDIR="$SCRATCH/sievance/training/tmp" TORCH_HOME="$SCRATCH/.cache/torch"
+    export TRITON_CACHE_DIR="$SCRATCH/.cache/triton" CUDA_CACHE_PATH="$SCRATCH/.cache/cuda"
+    mkdir -p "$TMPDIR"
     export HF_HOME="$SCRATCH/.cache/huggingface" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
     export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-4}" TOKENIZERS_PARALLELISM=false
     python -c 'import torch, transformers, peft, sievance_calibration
 from torch.utils.tensorboard import SummaryWriter
-if transformers.__version__ != "4.57.6" or peft.__version__ != "0.22.0":
+if transformers.__version__ not in ("4.57.6","5.27.1") or peft.__version__ != "0.22.0":
     raise SystemExit("Check the rl scratch packages against training/requirements.txt")
 if not torch.cuda.is_available():
     raise SystemExit("Submit with sbatch on a GPU node")'
@@ -34,6 +37,7 @@ set -u
 args=(--model "$BASE" --partitions "$DATA/partitions.json" --device cuda
       --max-steps "${MAX_STEPS:-24}" --context "${CONTEXT:-32768}" --max-tokens "${MAX_TOKENS:-4096}")
 if [[ $mode == train ]]; then
+    if [[ -n ${COLD_CACHE:-} ]]; then args+=(--cold-cache "$COLD_CACHE"); fi
     method=${METHOD:-curriculum}
     args+=(--method "$method" --rank "${RANK:-8}" --cold-epochs "${COLD_EPOCHS:-1}"
            --bridge-rollouts "${BRIDGE_ROLLOUTS:-8}" --bridge-min-reward "${BRIDGE_MIN_REWARD:-0.5}"
