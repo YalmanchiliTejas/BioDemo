@@ -71,11 +71,11 @@ def _history(asset, revision, channels, signals, seed, trials, path):
     return dict(manifest_id=manifest, clean_file=path/"split"/CLEAN)
 
 
-def instrument(path, case, seed, route):
+def instrument(path, case, seed, route, *, audit=False):
     family, name, variable, (low,high), base, target, quantity, response, limits = CASES[case]
     eq = equations_for(family)[name]
     rng = Random(f"{case}-{seed}")
-    asset, revision = "SIM-"+case, f"rev-{seed}"
+    asset, revision = ("AUDIT-" if audit else "SIM-")+case, f"rev-{seed}"
     nominal = dict(base)
     nominal[target] *= rng.uniform(.94,1.05)
     low *= rng.uniform(1.001,1.04)

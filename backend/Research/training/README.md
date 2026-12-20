@@ -1,5 +1,7 @@
 # Train and evaluate the machine-design agent
 
+See [checkpoint audits and promotion checks](AUDITS.md) for the Inkling training workflow.
+
 Use Python 3.11+ from the repository root. Start with a **local Hugging Face causal language model** in safetensors format, a compatible tokenizer with EOS, and one device that fits the model. The sampler uses the raw ReAct completion prompt. It does not download weights or execute model-supplied Python. Custom Inkling architecture support, distributed execution and Scholar resource sizing have not been verified.
 
 ```sh

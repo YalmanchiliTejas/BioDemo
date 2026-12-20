@@ -17,6 +17,7 @@ from .chamber_cases import make_case
 from .curriculum import _teacher
 from .equipment_cases import CASES, instrument
 from .inputs import Dataset, TeacherEpisode, sha
+from .preview_order import balanced, proposals
 
 
 TOOLS = set("""get_training_validation_test_data inspect_equipment profile_signals define_machine
@@ -78,10 +79,13 @@ def _verify(row):
             raise ValueError("No checked preview.")
         return dict(result="submit",after=result["validation"]["rmse"],
                     selected=[v["selected"] for v in result["selection_policy"]["indirect"].values()])
-    before, after = [o["validation"]["rmse"] for o in previews]
+    winner = row.actions[-1]["preview_id"] - 1
+    if len(previews) != 2 or winner not in (0, 1):
+        raise ValueError("Invalid preview choice.")
+    before, after = [previews[i]["validation"]["rmse"] for i in (1-winner, winner)]
     if not before or before.keys()!=after.keys() or any(after[k]>=v for k,v in before.items()):
         raise ValueError("No demonstrated validation gain on every output.")
-    selected = [v["selected"] for v in previews[-1]["selection_policy"]["indirect"].values()]
+    selected = [v["selected"] for v in previews[winner]["selection_policy"]["indirect"].values()]
     return dict(result="submit",before=before,after=after,selected=selected)
 
 
@@ -190,10 +194,11 @@ def release(source,output,workers):
         lines = list(pool.map(_release_row,jobs))
     lines.extend(_halt(output,case,1000+i) for i,case in enumerate(CASES))
     Random(2026).shuffle(lines)
+    rows = balanced(TeacherEpisode.model_validate_json(line) for line in lines)
     teachers = output/"teachers.jsonl.gz"
     with gzip.open(teachers,"wt",encoding="utf8") as stream:
-        for line in lines:
-            stream.write(line+"\n")
+        for row in rows:
+            stream.write(row.model_dump_json()+"\n")
     (output/"partitions.json").write_text(INVENTORY.model_dump_json(indent=2)+"\n")
     dataset = Dataset(teachers,"cold-start",INVENTORY)
     tools, families, choices, methods, underlying = [Counter() for _ in range(5)]
@@ -205,7 +210,7 @@ def release(source,output,workers):
             continue
         families[row.rubric.goal.family]+=1
         choices[row.actions[-1]["preview_id"]]+=1
-        plan = next(a for a in reversed(row.actions) if a["tool"]=="propose_hybrid")
+        plan = proposals(row)[row.actions[-1]["preview_id"]-1]
         methods.update([h["learner"] for h in plan["hybrids"].values()] or ["constant_calibration"])
     for _,_,record,_ in jobs:
         underlying.update(record["selected"])

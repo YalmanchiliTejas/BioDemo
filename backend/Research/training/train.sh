@@ -72,6 +72,10 @@ while (( stalled < 3 )); do
         echo "Training complete in $RUN/train"
         exit 0
     fi
+    if [[ $status == 78 ]]; then
+        echo "Checkpoint failed promotion checks. See $output/audit-before-*/promotion.json" >&2
+        exit 78
+    fi
     if (( pause )); then
         echo "Wall time approaching. Requeueing job $SLURM_JOB_ID."
         scontrol requeue "$SLURM_JOB_ID"

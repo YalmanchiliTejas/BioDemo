@@ -80,3 +80,9 @@ python -m "$pkg.prepare_teachers" release ready --workers 6
 ```
 
 Use the cache only with its original trusted release. Restrict both directories to the training worker. Rerun verification after any change. Hash checks detect data changes and do not authenticate the publisher.
+
+## Preview-order audit
+
+The v1 demonstrations submitted the last preview in all 500 builds. In a separate v2 release the 401 two-preview builds choose the first design 201 times and the second 200 times. All selected designs and manifests matched v1 after mapping IDs. The 99 single-preview builds and 15 stops remain. The verified v2 action SHA-256 is `9ded45f49dcaeaf669258d7882ef63784bc99b620a8f39f73e3b917dc13f9e26`. Both versions remain on scratch. Job 506759 continues using v1.
+
+[Monitoring and promotion checks](AUDITS.md) use `$SCRATCH/sievance/training/audits/506759` for snapshots and reports. The first captured step was 3,020. Use `fig4-job-audit-v1` as the GPU worker checkout. Snapshot monitoring runs locally. The first GPU audit submission is 506767.

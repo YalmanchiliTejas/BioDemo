@@ -28,6 +28,7 @@ class Policy:
             raise ValueError("Require a tokenizer with an EOS token.")
         config = AutoConfig.from_pretrained(args.model, local_files_only=True)
         inkling = config.model_type == "inkling2_loop"
+        self.inkling = inkling
         targets = "all-linear"
         if inkling:
             from .inkling_loader import TARGETS, configure_training, load_inkling

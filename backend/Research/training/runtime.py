@@ -55,6 +55,7 @@ def _sampler(policy, trace, sampling):
 def _grpo(policy, optimizer, data, args, log, reference, version, debug, recovery):
     updates = recovery.stats.get("updates", 0)
     kept = recovery.stats.get("kept", 0)
+    window = []
     for i, row in enumerate(islice(data.rows(), recovery.offset, None), recovery.offset + 1):
         grader = MachineGrader(row.rubric, manifest_id=row.manifest_id, clean_file=row.clean_file)
         traces = [[] for _ in range(args.group_size)]
@@ -67,6 +68,12 @@ def _grpo(policy, optimizer, data, args, log, reference, version, debug, recover
         debug.progress(i)
         log.flush()
         recovery.save(i, dict(updates=updates, kept=kept))
+        if policy.inkling:
+            window.append(group)
+            if i % 200 == 0 or i == data.count:
+                from .checkpoint_audit import monitor_grpo
+                monitor_grpo(policy, data, window, args.max_steps, f"{version}+{updates}", debug)
+                window.clear()
     return dict(updates=updates, groups=data.count, kept=kept, dropped=data.count-kept)
 
 
@@ -82,6 +89,9 @@ def _stages(policy, inputs, args, lineage, debug, recovery):
     for data in inputs:
         if recovery.state and recovery.state["stage"] != data.stage:
             continue
+        if policy.inkling and data.stage in ("bridge", "grpo") and not recovery.state:
+            from .checkpoint_audit import gate
+            gate(policy, inputs, lineage, output / f"audit-before-{data.stage}", args.max_steps)
         examples, epochs, extra = data, args.epochs, {}
         if data.stage == "cold-start":
             examples = cold_start(data, args, debug)
