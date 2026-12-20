@@ -71,9 +71,15 @@ def test_pipeline(tmp_path, monkeypatch, scripted):
                         write(tmp_path/"grpo", dict(inputs, rubric=rubric)), "--output", str(target)])
     train.main()
     stages = json.loads((target/"result.json").read_text())["stages"]
+    from tensorboard.backend.event_processing.event_accumulator import EventAccumulator
+    events = EventAccumulator(str(target/"debugging/tensorboard")).Reload()
     if scripted:
+        assert len(events.Scalars("grpo/update/loss")) == 2
+        assert events.Scalars("grpo/group/reward/positive_fraction")[0].value == .5
         assert stages[0]["updates"] == 2 and stages[0]["kept"] == 1
     else:
+        assert events.Scalars("grpo/group/groups/all_failed")[0].value == 1
+        assert "grpo/update/loss" not in events.Tags()["scalars"]
         assert stages[0]["updates"] == 1 and stages[1]["dropped"] == 1
         assert not (target/"grpo-1").exists()
     checkpoint = Path(stages[0]["checkpoint"])
@@ -86,6 +92,8 @@ def test_pipeline(tmp_path, monkeypatch, scripted):
                                             "--output", str(tmp_path/"out")])
     (heldout if scripted else validate).main()
     report = json.loads((tmp_path/"out/result.json").read_text())
+    scores = EventAccumulator(str(tmp_path/"out/debugging/tensorboard")).Reload()
+    assert scores.Scalars(f"{split}/task/pass_fraction")[0].value == int(scripted)
     assert report["correct_structure"] == int(scripted)
     assert report["tasks"] == 1 and report["submitted"] == report["meets_replay_limit"] == int(scripted)
     assert all(torch.equal(value, weights[key]) for key, value in
@@ -94,3 +102,70 @@ def test_pipeline(tmp_path, monkeypatch, scripted):
         monkeypatch.setattr(sys, "argv", args + ["--output", str(tmp_path/"test"), "--test-data", str(tmp_path/"tasks")])
         with pytest.raises(ValueError, match="partition"):
             heldout.main()
+
+
+def test_cold_bridge_grpo_cpu(tmp_path, monkeypatch):
+    """Two teacher episodes for this CPU smoke test. Production count checks run separately."""
+    from types import SimpleNamespace
+    from backend.Research.training.inputs import Practice, TeacherEpisode
+    from backend.Research.training.runtime import _train
+
+    base = tmp_path/"base"
+    tiny(base)
+    args = SimpleNamespace(device="cpu", model=base, checkpoint=None, rank=4, max_tokens=64,
+                           context=4096, output=tmp_path, epochs=1, cold_epochs=1, max_steps=24,
+                           group_size=2, bridge_rollouts=8, bridge_min_reward=.5, lr=1e-4,
+                           grpo_lr=5e-6, beta=.04, passes=1, clip=.2)
+    policy = Policy(args, training=True)
+    rubric, plan, inputs = fixture(tmp_path/"data")
+    practice = Practice(**inputs, rubric=rubric)
+    teacher = script(plan)
+    actions = [json.loads(teacher("")) for _ in range(10)]
+    actions.insert(5, {"tool": "lobo_summary"})
+    submission = TeacherEpisode(**inputs, rubric=rubric, source="teacher", actions=actions)
+    halt = {"tool":"halt_with_reason","reason":"Missing engineering evidence."}
+    abstain = TeacherEpisode(**inputs, rubric=rubric, source="review", actions=actions[:2]+[halt],
+                             reviewed_halt=halt["reason"])
+
+    def dataset(stage, rows):
+        return SimpleNamespace(stage=stage, rows=lambda: iter(rows), count=len(rows),
+                               sha256=stage, receipt=lambda: {"inventory":"example"}, manifests={stage})
+
+    # Reuse a tiny physical fixture here to exercise the optimizer, never the CLI split guard.
+    stages = [dataset("cold-start", [submission, abstain]), dataset("bridge",[practice]),
+              dataset("grpo",[practice])]
+    samples = [script(plan)] + [script(rubric["reference"]) for _ in range(7)]
+    samples += [script(plan),script(rubric["reference"])]
+    weights = []
+    def sample(prompt, *, stochastic):
+        assert stochastic
+        if prompt.endswith("Remaining actions 24\nAction "):
+            weights.append(policy.snapshot())
+        i = len(weights)-1
+        return samples[i](prompt), ([2],[3 + (i % 2),policy.eos])
+    monkeypatch.setattr(policy,"generate",sample)
+    result = _train(policy, stages, args, {"manifests":[], "base":policy.base})
+    cold, bridge, grpo = result["stages"]
+    assert cold["reviewed_halts"] == 1 and cold["updates"] == 14
+    assert bridge["sampled"] == 8 and bridge["episodes"] == 1 and bridge["updates"] == 10
+    assert grpo["kept"] == grpo["updates"] == 1
+    for w in weights[1:8]:
+        assert all(torch.equal(a,b) for a,b in zip(weights[0],w,strict=True))
+    assert any(not torch.equal(a,b) for a,b in zip(weights[0],weights[8],strict=True))
+    for stage in result["stages"]:
+        assert (Path(stage["checkpoint"])/"receipt.json").is_file()
+
+    from tensorboard.backend.event_processing.event_accumulator import EventAccumulator
+    events = EventAccumulator(str(tmp_path/"debugging/tensorboard")).Reload()
+    assert len(events.Scalars("cold-start/update/loss")) == 14
+    assert len(events.Scalars("bridge/update/loss")) == 10
+    assert events.Scalars("bridge/group/accepted")[0].value == 1
+    assert events.Scalars("grpo/group/steps/expected")[0].value == 7
+    assert events.Scalars("grpo/group/steps/mean_absolute_deviation")[0].value == 3
+    assert events.Scalars("grpo/group/sampling/tokens_per_second")[0].value > 0
+    assert events.Scalars("grpo/update/reference_kl")[0].value >= 0
+    assert events.Scalars("grpo/group/integrity/reward_mismatch")[0].value == 0
+    snapshot = json.loads((tmp_path/"debugging/grpo-1.json").read_text())
+    assert snapshot["checkpoint"] == grpo["checkpoint"]
+    scalars = (tmp_path/"debugging/metrics.jsonl").read_text()
+    assert "rated_band" not in scalars and "prompt" not in scalars

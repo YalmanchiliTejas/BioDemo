@@ -9,6 +9,7 @@ from pydantic import Field, FiniteFloat, model_validator
 from sievance_calibration.data import Contract, Identifier, digest, require_disjoint
 
 from ..digital_twin_agent import harness
+from ..digital_twin_agent.react import EvidenceHalt
 from ..digital_twin_agent.dynamics import _predict, _start, score_machine
 from ..digital_twin_agent.machine import MachinePlan
 from ..digital_twin_agent.structure import StructureKey, describe_structure, unlabeled
@@ -268,14 +269,16 @@ class MachineGrader:
             try:
                 bundle = harness.run_agent_from_reader(self.public.task, lambda: self.public, planner=planner,
                                                        sample=sample, max_steps=max_steps)
+            except EvidenceHalt:
+                results.append("halt_with_reason")
             except (ValueError, ArithmeticError, np.linalg.LinAlgError):
                 results.append(None)
             else:
                 results.append(bundle)
         grades = []
         for bundle in results:
-            if bundle is None:
-                grades.append(dict(failures=["no_submission"], reward=0.))
+            if bundle is None or isinstance(bundle, str):
+                grades.append(dict(failures=[bundle or "no_submission"], reward=0.))
                 continue
             try:
                 grade = self._grade(bundle)
@@ -284,6 +287,9 @@ class MachineGrader:
             trace = bundle.candidate.planner["actions"]
             grade["steps"] = len(trace)
             grade["invalid_actions"] = sum("error" in row.get("observation", {}) for row in trace)
+            if grade["invalid_actions"]:
+                grade["failures"].append("invalid_action")
+                grade["reward"] = 0.
             grades.append(grade)
         goal = self.rubric.goal
         group = dict(task_id=self.task_id, manifest_id=self.manifest_id, revision=revision,

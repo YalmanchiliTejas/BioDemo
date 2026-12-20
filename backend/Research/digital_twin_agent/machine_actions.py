@@ -2,7 +2,7 @@
 from pydantic import TypeAdapter
 from sievance_calibration.data import Identifier, digest
 
-from .dynamics import fit_machine
+from .dynamics import fit_machine, score_machine
 from .machine import Graph, Hybrid, MachinePlan, MachineSpec, ModelingTask
 from .machine_data import collect, profile_signals
 from .machine_graph import Program, check_scope, check_tasks, gaps
@@ -54,7 +54,10 @@ Inspect selection_policy in preview. Python can retain physics or a simpler fami
 A physics-only plan may have empty hybrids. Revisit any proposal to revise it.
 {"tool":"assemble_twin"} checks the whole design. Then {"tool":"preview"} fits training and scores validation.
 Compare output errors, modes, baseline, physical constraints and rank before choosing a successful preview with
-{"tool":"submit","preview_id":1,"reason":"why"} or {"tool":"stop","reason":"engineering evidence needed"}.
+{"tool":"submit","preview_id":1,"reason":"why"}. After proposing equations, inspect {"tool":"lobo_summary"}
+for leave-one-batch-out physics errors on training runs. Compare worst and mean errors across outputs.
+If the evidence cannot support a defensible twin, use {"tool":"halt_with_reason","reason":"specific missing evidence"}.
+A halt ends the episode without submission.
 """
 
 
@@ -98,6 +101,30 @@ class MachineActions:
             report["baseline_problem"] = str(exc)
         return report
 
+    def _lobo(self):
+        """Refit draft physics on each training complement. Never use selection or practice."""
+        plan = self._draft()
+        program = self._compile(plan, draft=True)
+        runs = collect(self.export, self.task, self.task.train).series
+        if len(runs) < 2:
+            raise ValueError("LOBO requires at least two training batches.")
+        folds = []
+        for i, held in enumerate(runs):
+            train = runs[:i] + runs[i+1:]
+            scales = {}
+            for tag in plan.machine.outputs:
+                readings = [v for run in train for v in run.values[tag]]
+                scales[tag] = preview_scale({"min": min(readings), "max": max(readings)})
+            fitted, _ = fit_machine(plan, program, train, scales)
+            errors = score_machine(plan, program, [held], fitted)["rmse"]
+            folds.append((held.batch_id, errors))
+        outputs = {}
+        for tag in plan.machine.outputs:
+            worst = max(folds, key=lambda x: x[1][tag])
+            outputs[tag] = dict(mean_rmse=sum(e[tag] for _, e in folds)/len(folds),
+                                worst_rmse=worst[1][tag], worst_batch=worst[0])
+        return dict(scope="training_physics_only", folds=len(folds), outputs=outputs)
+
     def action(self, action):
         tool = action["tool"]
         if tool in ("define_machine", "define_modeling_tasks", "propose_equations", "propose_hybrid"):
@@ -131,6 +158,8 @@ class MachineActions:
             graph = Graph.model_validate(action["graph"])
             self.graph = graph
             return dict(nodes=list(graph.nodes), rates=graph.rates, gaps=gaps(graph))
+        if action == {"tool": "lobo_summary"}:
+            return self._lobo()
         if action == {"tool": "check_physics"}:
             return self._compile(self.plan or self._draft(), draft=self.plan is None).report
         if action == {"tool": "analyze_residuals"}:

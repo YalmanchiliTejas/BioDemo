@@ -99,12 +99,13 @@ class Policy:
 
 
 def step(policy, optimizer):
-    torch.nn.utils.clip_grad_norm_(policy.params, 1., error_if_nonfinite=True)
+    norm = torch.nn.utils.clip_grad_norm_(policy.params, 1., error_if_nonfinite=True)
     optimizer.step()
     optimizer.zero_grad(set_to_none=True)
+    return norm.item()
 
 
-def grpo_step(policy, optimizer, traces, group, reference, args):
+def grpo_step(policy, optimizer, traces, group, reference, args, debug=None):
     """One group per batch. Hold old and reference log probabilities fixed across passes."""
     if not group["keep"]:
         return 0
@@ -120,6 +121,7 @@ def grpo_step(policy, optimizer, traces, group, reference, args):
         with policy.using(reference):
             ref = [policy.log_probs(turn) for turn, _, _ in examples]
     for _ in range(args.passes):
+        total = divergence = clipped_tokens = tokens = 0
         for (turn, advantage, count), previous, baseline in zip(examples, old, ref, strict=True):
             now = policy.log_probs(turn)
             ratio = (now - previous).exp()
@@ -131,5 +133,14 @@ def grpo_step(policy, optimizer, traces, group, reference, args):
             if not torch.isfinite(loss):
                 raise ValueError("Non-finite GRPO objective.")
             loss.backward()
-        step(policy, optimizer)
+            if debug:
+                total += loss.item()
+                divergence += kl.detach().sum().item() / (len(traces) * count)
+                clipped_tokens += (clipped != ratio).sum().item()
+                tokens += ratio.numel()
+        norm = step(policy, optimizer)
+        if debug:
+            debug.log("grpo", "update", dict(loss=total, policy_loss=total-args.beta*divergence,
+                                             reference_kl=divergence, clip_fraction=clipped_tokens/tokens,
+                                             gradient_norm=norm, learning_rate=optimizer.param_groups[0]["lr"]))
     return args.passes

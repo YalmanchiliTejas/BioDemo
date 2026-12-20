@@ -9,7 +9,9 @@ from ..digital_twin_agent import harness
 from ..digital_twin_agent.structure import unlabeled
 from ..digital_twin_agent.data_preprocessing.evaluation import verified_final
 from ..rl_environment.machine_grpo import MachineGrader
+from .debugging import DebugLog, Sampling
 from .inputs import load_inputs
+from .curriculum import cold_start, completed_action, rejection_sample
 from .policy import Policy, fingerprint, grpo_step, step
 
 
@@ -18,63 +20,94 @@ def _save(path, payload):
         json.dump(payload, f, allow_nan=False, indent=2)
 
 
-def _sft(policy, optimizer, data):
+def _sft(policy, optimizer, data, debug, stage):
     total = 0.
-    for row in data.rows():
-        loss = -policy.log_probs(policy.target(row)).mean()
+    for i, row in enumerate(data.rows(), 1):
+        turn = policy.target(row)
+        loss = -policy.log_probs(turn).mean()
         if not torch.isfinite(loss):
             raise ValueError("Non-finite SFT loss.")
         total += loss.item()
         loss.backward()
-        step(policy, optimizer)
+        norm = step(policy, optimizer)
+        debug.log(stage, "update", dict(loss=loss.item(), gradient_norm=norm,
+                                        target_tokens=len(turn[1]), learning_rate=optimizer.param_groups[0]["lr"]))
+        debug.progress(i)
     return dict(updates=data.count, mean_action_nll=total/data.count)
 
 
-def _sampler(policy, trace):
+def _sampler(policy, trace, sampling):
     def sample(prompt):
-        text, turn = policy.generate(prompt, stochastic=True)
+        text, turn = sampling.generate(policy, prompt)
         trace.append(turn)
-        return text
+        return completed_action(text, turn[1], policy.eos)
     return sample
 
 
-def _grpo(policy, optimizer, data, args, log, reference, version):
+def _grpo(policy, optimizer, data, args, log, reference, version, debug):
     updates = kept = 0
-    for row in data.rows():
+    for i, row in enumerate(data.rows(), 1):
         grader = MachineGrader(row.rubric, manifest_id=row.manifest_id, clean_file=row.clean_file)
         traces = [[] for _ in range(args.group_size)]
-        group = grader.run_group([_sampler(policy, trace) for trace in traces],
+        sampling = Sampling()
+        group = grader.run_group([_sampler(policy, trace, sampling) for trace in traces],
                                  revision=f"{version}+{updates}", max_steps=args.max_steps, log=log)
-        updates += grpo_step(policy, optimizer, traces, group, reference, args)
+        debug.group("grpo", group, traces, sampling)
+        updates += grpo_step(policy, optimizer, traces, group, reference, args, debug)
         kept += int(group["keep"])
+        debug.progress(i)
     return dict(updates=updates, groups=data.count, kept=kept, dropped=data.count-kept)
 
 
 def _train(policy, inputs, args, lineage):
+    with DebugLog(args.output, getattr(args, "expected_steps", None)) as debug:
+        return _stages(policy, inputs, args, lineage, debug)
+
+
+def _stages(policy, inputs, args, lineage, debug):
     results = []
     output = Path(args.output)
     for data in inputs:
-        rate = args.lr if data.stage == "sft" else args.grpo_lr
+        examples, epochs, extra = data, args.epochs, {}
+        if data.stage == "cold-start":
+            examples = cold_start(data, args, debug)
+            epochs, extra = args.cold_epochs, examples.metrics
+            if debug.expected is None:
+                debug.expected = extra["actions"] / extra["episodes"]
+        elif data.stage == "bridge":
+            if lineage.get("stage") != "cold-start":
+                raise ValueError("The bridge requires a cold-start adapter.")
+            examples = rejection_sample(policy, data, args, digest(lineage), debug)
+            epochs, extra = 1, examples.metrics
+            if not examples.count:
+                record = dict(stage="bridge", updates=0, status="no_accepted_trajectories", **extra)
+                debug.snapshot("bridge-1", record)
+                results.append(record)
+                print(json.dumps(record), flush=True)
+                continue
+        rate = args.grpo_lr if data.stage == "grpo" else args.lr
         optimizer = torch.optim.AdamW(policy.params, lr=rate, weight_decay=0.)
         reference = policy.snapshot() if data.stage == "grpo" else None
-        for epoch in range(1, args.epochs+1):
+        for epoch in range(1, epochs+1):
             label = f"{data.stage}-{epoch}"
+            debug.begin(data.stage, f"epoch_{epoch}", examples.count)
             if reference is None:
-                metrics = _sft(policy, optimizer, data)
+                metrics = _sft(policy, optimizer, examples, debug, data.stage)
             else:
                 with (output/f"{label}.jsonl").open("x") as log:
                     metrics = _grpo(policy, optimizer, data, args, log, reference,
-                                    f"{digest(lineage)}-{label}")
-            record = dict(stage=data.stage, epoch=epoch, **metrics)
+                                    f"{digest(lineage)}-{label}", debug)
+            record = dict(stage=data.stage, epoch=epoch, **metrics, **extra)
             if metrics["updates"]:
                 checkpoint = output/label
                 policy.model.save_pretrained(checkpoint, safe_serialization=True, save_embedding_layers=False)
                 lineage = dict(base=policy.base, adapter=fingerprint(checkpoint),
                                inventory=data.receipt()["inventory"],
                                manifests=sorted(set(lineage["manifests"]) | data.manifests),
-                               parent=digest(lineage), stage=data.stage, epoch=epoch, data=data.sha256)
+                               parent=digest(lineage), stage=data.stage, epoch=epoch, data=data.sha256, **extra)
                 _save(checkpoint/"receipt.json", lineage)
                 record["checkpoint"] = str(checkpoint)
+            debug.snapshot(label, record)
             results.append(record)
             print(json.dumps(record), flush=True)
     return dict(status="trained" if any(r["updates"] for r in results) else "no_updates", stages=results)
@@ -83,12 +116,17 @@ def _train(policy, inputs, args, lineage):
 def _evaluate(policy, data, args, lineage):
     """Use disjoint evaluation assets. The sampler cannot see the sealed export."""
     revision = digest(lineage)
+
     def greedy(prompt):
+        nonlocal steps
+        steps += 1
         return policy.generate(prompt, stochastic=False)[0]
 
     passed = submitted = correct = 0
-    with (Path(args.output)/"evaluation.jsonl").open("x") as log:
-        for row in data.rows():
+    with DebugLog(args.output) as debug, (Path(args.output)/"evaluation.jsonl").open("x") as log:
+        debug.begin(data.stage, "replay", data.count)
+        for i, row in enumerate(data.rows(), 1):
+            steps = 0
             goal = row.goal.model_copy(update={"equipment": unlabeled(row.goal.equipment)})
             prepared = harness.get_training_validation_test_data(goal, manifest_id=row.manifest_id,
                                                                   clean_file=row.clean_file)
@@ -117,9 +155,14 @@ def _evaluate(policy, data, args, lineage):
                         record.update(report)
             log.write(json.dumps(record, allow_nan=False) + "\n")
             log.flush()
-    return dict(status="evaluated", stage=data.stage, tasks=data.count, submitted=submitted,
-                correct_structure=correct, structure_fraction=correct/data.count,
-                meets_replay_limit=passed, fraction=passed/data.count, revision=revision)
+            debug.progress(i)
+            debug.log(data.stage, "task", dict(steps=steps, submission_fraction=submitted/i,
+                                               structure_fraction=correct/i, pass_fraction=passed/i))
+        result = dict(status="evaluated", stage=data.stage, tasks=data.count, submitted=submitted,
+                      correct_structure=correct, structure_fraction=correct/data.count,
+                      meets_replay_limit=passed, fraction=passed/data.count, revision=revision)
+        debug.snapshot(data.stage, dict(result, checkpoint=str(args.checkpoint)))
+        return result
 
 
 def execute(args, stages, *, training):

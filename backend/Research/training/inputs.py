@@ -47,6 +47,30 @@ class Practice(Contract):
     rubric: Rubric
 
 
+class TeacherEpisode(Practice):
+    """Trusted actions only. Reconstruct prompts and observations through the harness."""
+    source: Identifier
+    actions: list[dict] = Field(min_length=2, max_length=32)
+    reviewed_halt: str | None = None
+
+    @model_validator(mode="after")
+    def terminal_action(self):
+        tools = [a.get("tool") for a in self.actions]
+        if not all(isinstance(t, str) for t in tools) or tools[0] != "get_training_validation_test_data":
+            raise ValueError("Start each teacher trajectory with the split reader.")
+        if any(t in {"submit", "stop", "halt_with_reason"} for t in tools[:-1]):
+            raise ValueError("Actions after a terminal decision.")
+        if self.reviewed_halt is not None:
+            if not ({"inspect_equipment", "profile_signals", "lobo_summary"} & set(tools)):
+                raise ValueError("Inspect evidence before halting.")
+            if (not self.reviewed_halt.strip() or self.actions[-1] !=
+                    {"tool": "halt_with_reason", "reason": self.reviewed_halt}):
+                raise ValueError("Expected the reviewed halt reason.")
+        elif tools[-1] != "submit":
+            raise ValueError("Require a submission or a reviewed halt.")
+        return self
+
+
 class Evaluation(Contract):
     manifest_id: Digest
     clean_file: Path
@@ -73,11 +97,20 @@ class Dataset:
         self.sha256 = sha(self.path)
         self.manifests = set()
         self.count = 0
+        halts = summaries = 0
         for item in self.rows():
             if stage != "sft" and item.manifest_id in self.manifests:
                 raise ValueError("Repeated task manifest in one stage.")
+            if stage == "cold-start":
+                halts += int(item.reviewed_halt is not None)
+                summaries += int({"tool": "lobo_summary"} in item.actions and item.reviewed_halt is None)
             self.manifests.add(item.manifest_id)
             self.count += 1
+        if stage == "cold-start":
+            if not 300 <= self.count <= 1000:
+                raise ValueError("Cold-start SFT needs 300–1,000 distinct verified trajectories.")
+            if not halts or not summaries:
+                raise ValueError("Include reviewed halts and successful LOBO trajectories.")
         if not self.count:
             raise ValueError(f"Empty {stage} dataset.")
 
@@ -85,7 +118,7 @@ class Dataset:
         if sha(self.path) != self.sha256:
             raise ValueError(f"{self.stage} dataset changed after preflight.")
         read = gzip.open if self.path.suffix == ".gz" else open
-        cls = {"sft": Demonstration, "grpo": Practice}.get(self.stage, Evaluation)
+        cls = {"sft": Demonstration, "grpo": Practice, "bridge": Practice, "cold-start": TeacherEpisode}.get(self.stage, Evaluation)
         allowed = getattr(self.inventory, "train" if cls != Evaluation else self.stage)
         with read(self.path, "rt", encoding="utf8") as stream:
             for n, line in enumerate(stream, 1):
@@ -97,10 +130,10 @@ class Dataset:
                         raise ValueError(f"Invalid demonstration action at line {n}.")
                     json.dumps(action, allow_nan=False)
                 else:
-                    if cls == Practice and item.rubric.partitions != self.inventory:
+                    if issubclass(cls, Practice) and item.rubric.partitions != self.inventory:
                         raise ValueError("Inconsistent practice inventory.")
-                    equipment = (item.rubric.goal if cls == Practice else item.goal).equipment_id
-                    fields = ("clean_file",) if cls == Practice else ("clean_file", "final_file")
+                    equipment = (item.rubric.goal if issubclass(cls, Practice) else item.goal).equipment_id
+                    fields = ("clean_file",) if issubclass(cls, Practice) else ("clean_file", "final_file")
                     item = item.model_copy(update={k: self.path.parent / getattr(item, k) for k in fields})
                 if equipment not in allowed:
                     raise ValueError(f"Equipment outside {self.stage} partition at line {n}.")
@@ -117,6 +150,6 @@ def load_inputs(args, stages):
     seen = set()
     for data in datasets:
         if seen.intersection(data.manifests):
-            raise ValueError("Use separate SFT and GRPO manifests to protect practice batches.")
+            raise ValueError("Use separate cold-start, SFT, bridge and GRPO manifests to protect practice batches.")
         seen.update(data.manifests)
     return datasets

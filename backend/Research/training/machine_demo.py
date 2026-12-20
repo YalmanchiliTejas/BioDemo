@@ -23,6 +23,7 @@ def actions(plan):
     yield {"tool": "propose_hybrid", "retained": {"transfer": "Measure the fixed contact baseline first."}}
     yield {"tool": "assemble_twin"}
     yield {"tool": "preview"}
+    yield {"tool": "lobo_summary"}
     yield {"tool": "propose_hybrid", "hybrids": plan["hybrids"]}
     yield {"tool": "assemble_twin"}
     yield {"tool": "preview"}

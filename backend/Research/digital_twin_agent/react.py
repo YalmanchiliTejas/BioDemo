@@ -9,6 +9,15 @@ from .machine_actions import INSTRUCTIONS
 from .registry import describe, equations_for, get_textbook_equations
 
 
+class EvidenceHalt(ValueError):
+    """A deliberate end to a machine episode, never a submitted model."""
+
+    def __init__(self, reason, trace):
+        super().__init__(f"Agent halted: {reason}")
+        self.reason = reason
+        self.trace = trace
+
+
 def run(context, *, family, planner, preview=None, load_split=None, port=30000, max_steps=None, request=None,
         machine=False, demonstration=None, sample=None):
     if sample is not None and (request is not None or demonstration is not None or
@@ -74,6 +83,11 @@ def run(context, *, family, planner, preview=None, load_split=None, port=30000, 
             history += "\nObservation " + json.dumps(trace[-1]["observation"])
             continue
         tool = action.get("tool")
+        if machine and tool == "halt_with_reason":
+            reason = action.get("reason")
+            if set(action) != {"tool", "reason"} or not isinstance(reason, str) or not reason.strip():
+                raise ValueError("A halt needs one nonempty reason.")
+            raise EvidenceHalt(reason, trace)
         if tool == "stop":
             raise ValueError(f"Agent stopped: {action.get('reason', 'missing evidence')}")
         if not machine and action == {"tool": "submit"} and candidate is not None:
