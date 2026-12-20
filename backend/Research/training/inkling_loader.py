@@ -1,6 +1,8 @@
 """Pinned Inkling 2 Mini Base text training on two Scholar A40 GPUs."""
 import torch
 
+from . import attention_chunks
+
 
 def load_inkling(folder, config):
     from transformers import Inkling2LoopForConditionalGeneration
@@ -19,14 +21,17 @@ def load_inkling(folder, config):
     placement = {"model.vision_tower": 0, "lm_head": 1, prefix+"embed_tokens": 0,
                  prefix+"message_input": 1, prefix+"final_input": 1, prefix+"norm": 1}
     placement.update({prefix+f"layers.{n}": int(n>=12) for n in range(24)})
+    # Local weights alone don't prevent Transformers 5.27 from resolving Hub kernels.
     model, info = Inkling2LoopForConditionalGeneration.from_pretrained(
-        folder, config=config, local_files_only=True, use_safetensors=True,
+        folder, config=config, local_files_only=True, use_safetensors=True, use_kernels=False,
         dtype=torch.bfloat16, device_map=placement, output_loading_info=True)
     for kind in ("missing_keys","unexpected_keys","mismatched_keys","error_msgs"):
         if info.get(kind):
             raise ValueError(f"Invalid Inkling load {kind}: {str(info[kind])[:500]}")
     if any(p.is_meta for p in model.parameters()):
         raise ValueError("Unmaterialized parameters in Inkling checkpoint.")
+    # Bound eager attention memory on long teacher prompts without truncating keys.
+    attention_chunks.install(model)
     return model
 
 

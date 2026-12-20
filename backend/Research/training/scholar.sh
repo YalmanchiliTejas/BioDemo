@@ -25,6 +25,7 @@ if (( !preview )); then
     export TRITON_CACHE_DIR="$SCRATCH/.cache/triton" CUDA_CACHE_PATH="$SCRATCH/.cache/cuda"
     mkdir -p "$TMPDIR"
     export HF_HOME="$SCRATCH/.cache/huggingface" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+    export USE_HUB_KERNELS=NO
     export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-4}" TOKENIZERS_PARALLELISM=false
     python -c 'import torch, transformers, peft, sievance_calibration
 from torch.utils.tensorboard import SummaryWriter

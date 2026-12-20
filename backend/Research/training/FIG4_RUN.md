@@ -1,6 +1,14 @@
-# Figure 4 cold-start run 506649
+# Figure 4 cold-start run 506688
 
 The goal is to teach Inkling 2 Mini Base to choose and use the 17 machine tools. This is one supervised epoch. There is no bridge, GRPO, evaluation or deployment in this job. See [the decision log](fig4-decisions.tsv) and the runtime files below for evidence.
+
+## Retry history
+
+Slurm job 506649 failed with exit code 1 after 3 minutes 26 seconds. Transformers finished reading the weights and then attempted to resolve version 7 of `kernels-community/mamba-ssm` offline. The process stopped before its first update or checkpoint. The original log remains in `fig4-job-v1/job-506649.log`.
+
+Job 506688 starts from the same base snapshot and verified actions. The Scholar launcher sets `USE_HUB_KERNELS=NO` before importing Transformers and the Inkling loader passes `use_kernels=False`. The PyTorch fallback can be slower. The loader also processes causal attention in 256-query blocks to limit memory while keeping each query's visible keys.
+
+On Scholar, the full and sliding attention implementations matched the reference outputs and input gradients on small CPU examples. A reduced 24-layer Inkling checkpoint loaded offline in BF16 and completed one CPU LoRA update with the device map redirected to CPU. These checks do not establish full-size GPU throughput or memory usage.
 
 ## Data
 
@@ -38,16 +46,17 @@ The four-hour window allows at most 1.58 seconds per update before accounting fo
 
 ## Inspect progress on Scholar
 
-All paths are under `$SCRATCH/sievance/training`. Use `fig4-500-v1/report.json` for coverage, `fig4-ready-v1/verified.json` for the replay receipt and `fig4-job-v1/job-506649.log` for Slurm output. Only a final receipt and result establish successful completion.
+All paths are under `$SCRATCH/sievance/training`. Use `fig4-500-v1/report.json` for coverage, `fig4-ready-v1/verified.json` for the replay receipt and `fig4-job-v2/job-506688.log` for Slurm output once allocated. Only a final receipt and result establish successful completion.
 
 ```sh
 cd "$SCRATCH/sievance/training"
-squeue -j 506649
-sacct -j 506649 --format=JobID,State,ExitCode,Elapsed,MaxRSS
-tail -n 5 runs/506649/train/debugging/metrics.jsonl
+squeue -j 506688
+sacct -j 506649,506688 --format=JobID,State,ExitCode,Elapsed,MaxRSS
+tail -n 20 fig4-job-v2/job-506688.log
+tail -n 5 runs/506688/train/debugging/metrics.jsonl
 module load anaconda
 conda activate rl
-tensorboard --host 127.0.0.1 --port 6006 --logdir runs/506649/train/debugging/tensorboard
+tensorboard --host 127.0.0.1 --port 6006 --logdir runs/506688/train/debugging/tensorboard
 ```
 
 Use the SSH forwarding command in [the training guide](README.md). Look for loss, gradient norm, target lengths, throughput and time remaining. Reward plots begin with bridge and GRPO jobs. The Slurm notification request is END,FAIL to the submitting account.
