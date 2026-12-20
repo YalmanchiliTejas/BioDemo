@@ -18,8 +18,8 @@ Stage files contain one JSON object per line, optionally gzip compressed. Paths 
 | Stage | Required fields in each row |
 |---|---|
 | SFT | `equipment_id`, `manifest_id`, `source`, `prompt`, `completion`. The completion is a string containing one reviewed JSON action. Use the [teacher recorder](machine_demo.py) for an example. Keep whole episodes together. |
-| GRPO | `manifest_id`, `clean_file`, `rubric`. Include the shared inventory as `rubric.partitions`. Use [fixture](../rl_environment/grpo_demo.py) for a synthetic example. The evaluator reserves practice runs before sampling. |
-| Validation and test | `goal`, `manifest_id`, `clean_file`, `final_file`. Each evaluation asset has its own development and sealed files. Validation uses the validation assets only. The final test uses separate test assets after checkpoint selection. |
+| GRPO | `manifest_id`, `clean_file`, `rubric`. Include the shared inventory as `rubric.partitions` and the [private answer key](../digital_twin_agent/STRUCTURE.md) as `rubric.structure`. Use [fixture](../rl_environment/grpo_demo.py) for a synthetic example. The evaluator reserves practice runs before sampling. |
+| Validation and test | `goal`, `manifest_id`, `clean_file`, `final_file`, `structure`. The last field is the private answer key. Each evaluation asset has its own development and sealed files. Validation uses the validation assets only. The final test uses separate test assets after checkpoint selection. |
 
 The historical motor-discovery pilot has a different action format. Generate the machine tasks independently. Keep evaluator files accessible only to the trusted worker. Record dataset versions externally. The worker hashes input files, base model files and adapter files for reproducibility. It cannot authenticate the publisher.
 

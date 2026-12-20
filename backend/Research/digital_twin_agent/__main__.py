@@ -53,6 +53,7 @@ def main():
     evaluate = commands.add_parser("audit")
     evaluate.add_argument("--export", type=Path, required=True)
     evaluate.add_argument("--candidate", type=Path, required=True)
+    evaluate.add_argument("--structure", type=Path, help="Private per-equipment structure key")
     evaluate.add_argument("--previous", type=Path, help="Prior candidate for a shadow comparison")
     for command in (construct, evaluate):
         command.add_argument("--output", type=Path, required=True)
@@ -83,7 +84,9 @@ def main():
                 export = verified_final(frozen, manifest, final_file=args.export)["sealed_eval"]
             else:
                 export = json.loads(args.export.read_text())
-            result = audit(frozen, export, previous=previous)
+            from .structure import StructureKey
+            key = StructureKey.model_validate_json(args.structure.read_text()) if args.structure else None
+            result = audit(frozen, export, previous=previous, structure=key)
             if manifest:
                 result["manifest_id"] = manifest
         payload = json.dumps(result, indent=2, allow_nan=False)

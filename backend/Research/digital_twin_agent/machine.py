@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 from typing import Annotated, Literal
 
-from pydantic import Field, FiniteFloat, model_validator
+from pydantic import Field, FiniteFloat, model_serializer, model_validator
 from sievance_calibration.data import Contract, Identifier
 
 Positive = Annotated[FiniteFloat, Field(gt=0, strict=True)]
@@ -106,6 +106,14 @@ class ModelingTask(Contract):
     outputs: tuple[Identifier, ...] = ()
     states: tuple[Identifier, ...] = ()
     depends_on: tuple[Identifier, ...] = ()
+    unknown_disturbances: tuple[Identifier, ...] = ()
+
+    @model_serializer(mode="wrap")
+    def preserve_existing_receipts(self, serialize):
+        value = serialize(self)
+        if not self.unknown_disturbances:
+            value.pop("unknown_disturbances", None)
+        return value
 
 
 class Law(Contract):

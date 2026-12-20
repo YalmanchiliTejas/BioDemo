@@ -6,6 +6,7 @@ import torch
 from sievance_calibration.data import digest
 
 from ..digital_twin_agent import harness
+from ..digital_twin_agent.structure import unlabeled
 from ..digital_twin_agent.data_preprocessing.evaluation import verified_final
 from ..rl_environment.machine_grpo import MachineGrader
 from .inputs import load_inputs
@@ -85,34 +86,39 @@ def _evaluate(policy, data, args, lineage):
     def greedy(prompt):
         return policy.generate(prompt, stochastic=False)[0]
 
-    passed = submitted = 0
+    passed = submitted = correct = 0
     with (Path(args.output)/"evaluation.jsonl").open("x") as log:
         for row in data.rows():
-            if any(not c.role or c.role == "output" and c.tolerance is None
-                   for c in row.goal.equipment.channels.values()):
-                raise ValueError("Require fixed roles and output tolerances.")
-            prepared = harness.get_training_validation_test_data(row.goal, manifest_id=row.manifest_id,
+            goal = row.goal.model_copy(update={"equipment": unlabeled(row.goal.equipment)})
+            prepared = harness.get_training_validation_test_data(goal, manifest_id=row.manifest_id,
                                                                   clean_file=row.clean_file)
             record = dict(equipment_id=row.goal.equipment_id, manifest_id=row.manifest_id,
                           revision=revision, stage=data.stage)
             try:
-                bundle = harness.run_agent_from_reader(row.goal, lambda: prepared, sample=greedy,
+                bundle = harness.run_agent_from_reader(goal, lambda: prepared, sample=greedy,
                     planner=dict(source="checkpoint_evaluation", revision=revision), max_steps=args.max_steps)
             except (ValueError, ArithmeticError):
                 record["status"] = "no_submission"
             else:
                 submitted += 1
-                export = verified_final(bundle, row.manifest_id, final_file=row.final_file)["sealed_eval"]
-                try:
-                    report = harness.audit(bundle, export)
-                except (ValueError, ArithmeticError):
-                    record["status"] = "invalid_replay"
+                structure = row.structure.compare(bundle.candidate.plan)
+                record["structure"] = structure
+                if not structure["passed"]:
+                    record["status"] = "incorrect_structure"
                 else:
-                    passed += int(report["meets_replay_error_limit"])
-                    record.update(report)
+                    correct += 1
+                    export = verified_final(bundle, row.manifest_id, final_file=row.final_file)["sealed_eval"]
+                    try:
+                        report = harness.audit(bundle, export, structure=row.structure)
+                    except (ValueError, ArithmeticError):
+                        record["status"] = "invalid_replay"
+                    else:
+                        passed += int(report["meets_replay_error_limit"])
+                        record.update(report)
             log.write(json.dumps(record, allow_nan=False) + "\n")
             log.flush()
     return dict(status="evaluated", stage=data.stage, tasks=data.count, submitted=submitted,
+                correct_structure=correct, structure_fraction=correct/data.count,
                 meets_replay_limit=passed, fraction=passed/data.count, revision=revision)
 
 

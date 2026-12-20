@@ -13,7 +13,7 @@ from tokenizers.models import WordLevel
 from tokenizers.pre_tokenizers import WhitespaceSplit
 from transformers import GPT2Config, GPT2LMHeadModel, PreTrainedTokenizerFast
 
-from backend.Research.digital_twin_agent.machine_example import example
+from backend.Research.digital_twin_agent.machine_example import example, structure_key
 from backend.Research.rl_environment.grpo_demo import fixture, script
 from backend.Research.training import train, validate, test as heldout
 from backend.Research.training.machine_demo import actions
@@ -79,13 +79,14 @@ def test_pipeline(tmp_path, monkeypatch, scripted):
     checkpoint = Path(stages[0]["checkpoint"])
     weights = load_file(checkpoint/"adapter_model.safetensors")
     assert any(torch.count_nonzero(t) for key, t in weights.items() if "lora_B" in key)
-    row = dict(goal=goal, manifest_id=manifest, clean_file="audit/split/development/clean.json",
+    row = dict(goal=goal, structure=structure_key(), manifest_id=manifest, clean_file="audit/split/development/clean.json",
                final_file="audit/split/evaluator/final_test.json")
     args = common + ["--checkpoint", str(checkpoint)]
     monkeypatch.setattr(sys, "argv", args + [f"--{split}-data", write(tmp_path/"tasks",row),
                                             "--output", str(tmp_path/"out")])
     (heldout if scripted else validate).main()
     report = json.loads((tmp_path/"out/result.json").read_text())
+    assert report["correct_structure"] == int(scripted)
     assert report["tasks"] == 1 and report["submitted"] == report["meets_replay_limit"] == int(scripted)
     assert all(torch.equal(value, weights[key]) for key, value in
                load_file(checkpoint/"adapter_model.safetensors").items())

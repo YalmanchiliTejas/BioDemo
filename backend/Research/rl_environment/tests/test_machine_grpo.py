@@ -44,7 +44,7 @@ def test_fixed_partitions_and_roles(tmp_path):
         Rubric(**dict(r, partitions={"train":["other"], "test":["bench"]}))
     with pytest.raises(ValueError, match="bounded controls"):
         Rubric(**dict(r, rules=[dict(r["rules"][1], set_controls={"meter": 1})]))
-    del r["goal"]["equipment"]["channels"]["meter"]["tolerance"]
+    del r["structure"]["tolerances"]["meter"]
     with pytest.raises(ValueError, match="tolerance"):
         Rubric(**r)
 

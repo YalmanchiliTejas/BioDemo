@@ -11,8 +11,13 @@ from .machine_grpo import MachineGrader
 def fixture(path, *, include_idle=True):
     goal, plan, inputs = bench(path, include_idle=include_idle)
     goal["equipment"]["channels"]["command"]["bounds"] = [0, 100]
+    for channel in goal["equipment"]["channels"].values():
+        channel.pop("role", None)
+        channel.pop("tolerance", None)
+    structure = dict(equipment_id="bench", equipment_revision="v1", tolerances={"meter": .25},
+                     submodels={"driver": dict(controls=["command"], disturbances=[], states=[], outputs=["meter"])})
     reference = dict(plan, hybrids={}, retained={"power": "Use the rated unity response."})
-    rubric = dict(goal=goal, reference=reference, partitions={"train": ["bench"]},
+    rubric = dict(goal=goal, structure=structure, reference=reference, partitions={"train": ["bench"]},
                   archetype="nonlinear_meter", rules=[
                       dict(name="rated_band", terms={"meter": 1, "command": -1}, lower=-3, upper=3),
                       dict(name="idle", terms={"meter": 1}, set_controls={"command": 0}, lower=-1, upper=1),

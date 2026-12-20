@@ -5,7 +5,9 @@ from pathlib import Path
 
 from ..digital_twin_agent.data_preprocessing.pipeline import CLEAN
 from ..digital_twin_agent.harness import run_agent_from_split
-from ..digital_twin_agent.machine_example import example
+from ..digital_twin_agent.machine_example import example, structure_key
+from ..digital_twin_agent.machine import Equipment
+from ..digital_twin_agent.structure import StructureKey, unlabeled
 
 
 def actions(plan):
@@ -30,6 +32,9 @@ def actions(plan):
 
 def record(directory: Path):
     goal, plan, manifest = example(directory)
+    labels = StructureKey.model_validate(structure_key())
+    public_goal = dict(goal, equipment=unlabeled(Equipment.model_validate(goal["equipment"])).model_dump(
+        mode="json", exclude_none=True))
     rows = []
     teacher = actions(plan)
 
@@ -41,6 +46,8 @@ def record(directory: Path):
 
     bundle = run_agent_from_split(goal, manifest_id=manifest, clean_file=directory/"split"/CLEAN,
                                   planner={"source": "demonstration"}, demonstration=demonstrate)
+    if not labels.compare(bundle.candidate.plan)["passed"]:
+        raise ValueError("Reject a teacher demonstration with the wrong machine structure.")
     trace = bundle.candidate.planner["actions"]
     for item in trace:
         if "error" in item.get("observation", {}):
@@ -48,6 +55,12 @@ def record(directory: Path):
     a, b = [item["observation"]["validation"]["rmse"] for item in trace if item["action"]["tool"] == "preview"]
     if not all(b[tag] < a[tag] and b[tag] <= goal["equipment"]["channels"][tag]["tolerance"] for tag in b):
         raise ValueError("Validation does not support the proposed demonstration.")
+    with (directory/"agent-goal.json").open("x") as stream:
+        json.dump(public_goal, stream, indent=2)
+    private = directory/"private"
+    private.mkdir(exist_ok=True)
+    with (private/"structure.json").open("x") as stream:
+        stream.write(labels.model_dump_json(indent=2) + "\n")
     with (directory/"demonstration.jsonl").open("x") as stream:
         for row in rows:
             stream.write(json.dumps(row, allow_nan=False) + "\n")

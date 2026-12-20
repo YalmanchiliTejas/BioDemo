@@ -51,6 +51,8 @@ def check_tasks(machine, tasks):
     for name, task in tasks.items():
         if not (task.outputs or task.states) or name in task.depends_on or set(task.depends_on) - tasks.keys():
             raise ValueError(f"Task {name} needs a state or output and valid dependencies.")
+    if any(set(task.unknown_disturbances) - machine.unknown_disturbances.keys() for task in tasks.values()):
+        raise ValueError("A task may only cite declared unknown disturbances.")
     for attr in ("outputs", "states"):
         claims = Counter(k for task in tasks.values() for k in getattr(task, attr))
         if claims != Counter(getattr(machine, attr).keys()):

@@ -11,6 +11,7 @@ from sievance_calibration.data import Contract, Identifier, digest, require_disj
 from ..digital_twin_agent import harness
 from ..digital_twin_agent.dynamics import _predict, _start, score_machine
 from ..digital_twin_agent.machine import MachinePlan
+from ..digital_twin_agent.structure import StructureKey, describe_structure, unlabeled
 from ..digital_twin_agent.machine_data import collect
 from ..digital_twin_agent.machine_graph import Program
 from ..digital_twin_agent.model_selection import MIN_VALIDATION, _subset
@@ -59,6 +60,7 @@ class Rubric(Contract):
     partitions: EquipmentSplit
     archetype: Identifier
     reference: MachinePlan
+    structure: StructureKey | None = None
     practice_batches: int = Field(default=1, ge=1, strict=True)
     margin: Fraction = .01
     ablation_gain: Fraction = .005
@@ -66,14 +68,25 @@ class Rubric(Contract):
     require_hybrid: bool = False
     rules: tuple[PhysicalRule, ...] = Field(min_length=1)
 
+    def answer_key(self):
+        if self.structure is not None:
+            return self.structure
+        # Older benchmark fixtures already have trusted roles and a complete reference graph.
+        channels = self.goal.equipment.channels
+        if any(not c.role or c.role == "output" and c.tolerance is None for c in channels.values()):
+            raise ValueError("Supply a private structure key with every output tolerance.")
+        return StructureKey(equipment_id=self.goal.equipment_id, equipment_revision=self.goal.equipment_revision,
+                            submodels=describe_structure(self.reference),
+                            tolerances={k: c.tolerance for k, c in channels.items() if c.role == "output"})
+
     @model_validator(mode="after")
     def validate_scope(self):
         if self.goal.equipment_id not in self.partitions.train:
             raise ValueError("Training cannot use held-out equipment.")
-        equipment = self.goal.equipment
-        for channel in equipment.channels.values():
-            if not channel.role or channel.role == "output" and channel.tolerance is None:
-                raise ValueError("The evaluator must fix channel roles and every output tolerance.")
+        key = self.answer_key()
+        equipment = key.checked_equipment(self.goal)
+        if not key.compare(self.reference)["passed"]:
+            raise ValueError("Reference and expected machine structure disagree.")
         if len({rule.name for rule in self.rules}) != len(self.rules):
             raise ValueError("Duplicate rule name.")
         covered = set()
@@ -146,14 +159,14 @@ class MachineGrader:
 
     def __init__(self, rubric, *, manifest_id, clean_file):
         self.rubric = Rubric.model_validate(rubric).model_copy(deep=True)
-        goal = self.rubric.goal
+        self.key = self.rubric.answer_key()
+        goal = self.rubric.goal.model_copy(update={"equipment": unlabeled(self.rubric.goal.equipment)})
         self.manifest_id = manifest_id
         source = harness.get_training_validation_test_data(goal, manifest_id=manifest_id, clean_file=clean_file)
         self.public, self.practice = _partition(source, self.rubric.practice_batches)
-        self.tolerances = {tag: channel.tolerance for tag, channel in goal.equipment.channels.items()
-                           if channel.role == "output"}
+        self.tolerances = self.key.tolerances
         self.reference = self._build(self.rubric.reference)
-        self.task_id = digest(dict(version=1, manifest=manifest_id, rubric=self.rubric.model_dump(mode="json")))
+        self.task_id = digest(dict(version=2, manifest=manifest_id, rubric=self.rubric.model_dump(mode="json")))
         self._check_coverage(self.reference)
         errors = _metrics(self.reference, self.practice.series, self.tolerances)
         self.faults = []
@@ -166,8 +179,8 @@ class MachineGrader:
         gated_reward(1., self.floor, margin=self.rubric.margin, failures=[])
 
     def _build(self, plan):
-        return harness.build(self.public.export, self.public.task, plan.model_dump(mode="json"),
-                             planner={"source": "evaluator"}).candidate
+        return harness.build_proposed_machine(self.public.export, self.public.task, plan,
+                                              planner={"source": "evaluator"})
 
     def _check_coverage(self, candidate):
         if (candidate.task != self.public.task or candidate.development_end >= self.practice.start
@@ -211,6 +224,10 @@ class MachineGrader:
 
     def _grade(self, bundle):
         candidate = bundle.intact().candidate
+        structure = self.key.compare(candidate.plan)
+        if not structure["passed"]:
+            return dict(candidate_id=bundle.candidate_id, structure=structure, reward=0.,
+                        failures=["structure/" + k for k, ok in structure["groups"].items() if not ok])
         self._check_coverage(candidate)
         errors = _metrics(candidate, self.practice.series, self.tolerances)
         quality = 1 / (1 + max(errors.values()))
@@ -231,7 +248,7 @@ class MachineGrader:
                 if not any(min(g[tag] for g in gains.values()) > self.rubric.ablation_gain for tag in errors):
                     failures.append("unproven_correction/" + key)
         reward = gated_reward(quality, self.floor, margin=self.rubric.margin, failures=failures)
-        return dict(candidate_id=bundle.candidate_id, quality=quality, errors=errors,
+        return dict(candidate_id=bundle.candidate_id, structure=structure, quality=quality, errors=errors,
                     ablations=ablations, failures=failures, reward=reward)
 
     def run_group(self, samplers, *, revision, max_steps=24, log=None):
@@ -249,7 +266,7 @@ class MachineGrader:
                     raise RuntimeError("Sampler failed. Discard this incomplete group.") from error
 
             try:
-                bundle = harness.run_agent_from_reader(self.rubric.goal, lambda: self.public, planner=planner,
+                bundle = harness.run_agent_from_reader(self.public.task, lambda: self.public, planner=planner,
                                                        sample=sample, max_steps=max_steps)
             except (ValueError, ArithmeticError, np.linalg.LinAlgError):
                 results.append(None)

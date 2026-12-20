@@ -18,8 +18,9 @@ from . import react
 from .dynamics import Fitted, score_machine
 from .model_selection import train_and_select
 from .machine import Equipment, MachinePlan
+from .structure import StructureKey
 from .machine_data import collect, profile_signals
-from .machine_actions import MachineActions, output_scales
+from .machine_actions import MachineActions, output_scales, preview_task
 from .machine_graph import Program
 from .pointwise import DesignedEquation, DesignedReplay, EquationPlan, EquipmentReplay, Replay, score as score_equation
 from .registry import describe, equations_for, family_key
@@ -298,10 +299,18 @@ def get_training_validation_test_data(goal, *, manifest_id, clean_file) -> Prepa
     return PreparedDataset(manifest_id, export, task)
 
 
+def build_proposed_machine(export, task, plan, *, planner):
+    """Fit only with evidence and the policy's proposed output set, blind to role labels."""
+    scoped = preview_task(task, export, plan)
+    candidate = build(export, scoped, plan.model_dump(mode="json"), planner=planner).candidate
+    return candidate.model_copy(update={"task": task, "diagnostics": dict(
+        candidate.diagnostics, scale_source="training_range")})
+
+
 def _previewer(export, task, planner, *, require_design=False):
     if isinstance(task, MachineTask):
         def evaluate(proposal):
-            candidate = build(export, task, proposal, planner=planner).candidate
+            candidate = build_proposed_machine(export, task, MachinePlan.model_validate(proposal), planner=planner)
             return candidate, {**candidate.diagnostics, "validation": candidate.selection}
 
         return MachineActions(export, task, evaluate)
@@ -525,11 +534,23 @@ def build(export: dict, task: Task | EquationTask | MachineTask, proposal: dict,
     return Bundle.freeze(candidate)
 
 
-def audit(bundle: Bundle, export: dict, *, previous: Bundle | None = None) -> dict:
+def audit(bundle: Bundle, export: dict, *, previous: Bundle | None = None,
+          structure: StructureKey | None = None) -> dict:
     """Only the evaluator receives the reserved-run export. This function never fits."""
     _check_export(export)
     candidate = bundle.intact().candidate
     task = candidate.task
+    structural = {}
+    if structure is not None:
+        if not isinstance(candidate, MachineCandidate):
+            raise ValueError("Structure keys only apply to machine designs.")
+        equipment = structure.checked_equipment(task)
+        checks = structure.compare(candidate.plan)
+        structural = dict(structure=checks, structure_digest=digest(structure.model_dump(mode="json")))
+        if not checks["passed"]:
+            return dict(candidate_id=bundle.candidate_id, status="incorrect_structure",
+                        meets_replay_error_limit=False, **structural)
+        task = task.model_copy(update={"equipment": equipment})
     if isinstance(candidate, MachineCandidate):
         if previous or export["synthetic"] != candidate.synthetic:
             raise ValueError("Use a matching machine audit export without a shadow candidate.")
@@ -547,7 +568,7 @@ def audit(bundle: Bundle, export: dict, *, previous: Bundle | None = None) -> di
             limit is not None and report["rmse"][k] <= limit
             and all(mode["rmse"].get(k, float("inf")) <= limit for mode in report["by_mode"].values())
             for k, limit in limits.items())
-        return dict(candidate_id=bundle.candidate_id, requested_use=task.use, audit=report,
+        return dict(candidate_id=bundle.candidate_id, requested_use=task.use, audit=report, **structural,
                     output_limits=limits, missing_test_modes=missing, meets_replay_error_limit=passed,
                     selection_review=candidate.diagnostics.get("selection_policy", {}).get("review_flags", []),
                     status="review_required" if passed else "blocked",

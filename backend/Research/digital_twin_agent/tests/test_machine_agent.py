@@ -12,6 +12,8 @@ from backend.Research.digital_twin_agent.harness import (
 )
 from backend.Research.digital_twin_agent.machine import Equipment, MachinePlan
 from backend.Research.digital_twin_agent.machine_graph import Program
+from backend.Research.digital_twin_agent.structure import StructureKey
+from backend.Research.training.inputs import Demonstration
 from backend.Research.training.machine_demo import actions, record
 from .test_react import PLANNER, scripted
 
@@ -26,6 +28,14 @@ def test_training_handoff_has_real_prompts_and_only_development_data(tmp_path):
     assert [json.loads(r["completion"]) for r in rows] == [item["action"] for item in trace]
     assert all(r["source"] == "synthetic_teacher" for r in rows)
     assert all(secret not in r["prompt"] for r in rows for secret in ("sealed-1", "trial-7", "final_test.json"))
+    key = StructureKey.model_validate_json((tmp_path/"private/structure.json").read_text())
+    assert all(Demonstration.model_validate(r) for r in rows)
+    assert all('"role":' not in r["prompt"] and '"tolerance":' not in r["prompt"] for r in rows)
+    assert all("role" not in c and "tolerance" not in c for c in
+               json.loads((tmp_path/"agent-goal.json").read_text())["equipment"]["channels"].values())
+    final = verified_final(bundle, candidate.planner["manifest_id"], final_file=tmp_path/"split"/FINAL)
+    grade = audit(bundle, final["sealed_eval"], structure=key)
+    assert grade["structure"]["passed"] and grade["candidate_id"] == bundle.candidate_id
     assert candidate.fitted.corrections.keys() == {"transfer"}
     assert len([item for item in trace if item["action"]["tool"] == "preview"]) == 2
     report = next(item["observation"] for item in trace if item["action"]["tool"] == "identify_gaps")

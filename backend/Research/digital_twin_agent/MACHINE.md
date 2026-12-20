@@ -24,6 +24,8 @@ The example generates eight independent runs with a matrix exponential. The fitt
 
 ## 4.1 Define the machine and its tasks
 
+See the [private structure key](STRUCTURE.md) for how to keep role labels out of the prompt and grade the four groups by subsystem after submission.
+
 [The entry point](harness.py#L53) accepts `use="machine_twin"`, equipment ID, revision, catalog family, optional run kind and `equipment`. The equipment object contains the process description, authorized document excerpts keyed by source ID, channel descriptions and units, operating modes, and optional ratings, bounds, roles, component families and error tolerances. The goal takes no target channel. The caller chooses the trusted split. The agent proposes the decomposition.
 
 | Step and file | Input | Result |

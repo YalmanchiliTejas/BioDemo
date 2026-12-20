@@ -4,10 +4,11 @@ import hashlib
 import json
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from sievance_calibration.data import Digest, Contract, Identifier, digest
 
 from ..digital_twin_agent.harness import MachineGoal
+from ..digital_twin_agent.structure import StructureKey
 from ..rl_environment.grpo import EquipmentSplit
 from ..rl_environment.machine_grpo import Rubric
 
@@ -18,6 +19,26 @@ class Demonstration(Contract):
     prompt: str = Field(min_length=1)
     completion: str = Field(min_length=1)
     source: Identifier
+
+    @model_validator(mode="after")
+    def public_observations(self):
+        # Older teacher traces serialized the equipment's scoring labels into prompts.
+        for line in self.prompt.splitlines():
+            if not line.startswith("Observation "):
+                continue
+            try:
+                payload = json.loads(line.removeprefix("Observation "))
+            except ValueError:
+                continue
+            if not isinstance(payload, dict):
+                continue
+            channels = payload.get("channels")
+            if isinstance(channels, dict) and any(
+                isinstance(channel, dict) and (channel.get("role") or channel.get("tolerance") is not None)
+                for channel in channels.values()
+            ):
+                raise ValueError("Regenerate this demonstration without private channel labels.")
+        return self
 
 
 class Practice(Contract):
@@ -31,6 +52,12 @@ class Evaluation(Contract):
     clean_file: Path
     final_file: Path
     goal: MachineGoal
+    structure: StructureKey
+
+    @model_validator(mode="after")
+    def validate_key(self):
+        self.structure.checked_equipment(self.goal)
+        return self
 
 
 def sha(path):

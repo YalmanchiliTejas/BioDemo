@@ -46,6 +46,18 @@ def _goal():
                     mode="json", exclude_none=True))
 
 
+def structure_key():
+    """Independent annotations for the two coupled subsystems of the synthetic chamber."""
+    return dict(equipment_id="SYN-CHAMBER", equipment_revision="r1",
+                tolerances={"shelf_probe": .02, "wall_probe": .02},
+                submodels={
+                    "shelf": dict(controls=["heater"], disturbances=[], outputs=["shelf_probe"],
+                                  states=[dict(unit="K", measured_by=["shelf_probe"])]),
+                    "wall": dict(controls=[], disturbances=["ambient"], outputs=["wall_probe"],
+                                 states=[dict(unit="K", measured_by=["wall_probe"])]),
+                })
+
+
 def _plan():
     def node(task, equation, inputs, rationale, source="drawing", **options):
         return dict(task=task, equation=equation, inputs=inputs, rationale=rationale,
