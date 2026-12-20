@@ -1,5 +1,6 @@
 """Executable stages for local machine-twin checkpoints and external data."""
 import json
+from itertools import islice
 from pathlib import Path
 
 import torch
@@ -11,7 +12,8 @@ from ..digital_twin_agent.data_preprocessing.evaluation import verified_final
 from ..rl_environment.machine_grpo import MachineGrader
 from .debugging import DebugLog, Sampling
 from .inputs import load_inputs
-from .curriculum import cold_start, completed_action, rejection_sample
+from .curriculum import RecordedActions, cold_start, completed_action, rejection_sample
+from .recovery import Recovery, load_state
 from .policy import Policy, fingerprint, grpo_step, step
 
 
@@ -20,10 +22,10 @@ def _save(path, payload):
         json.dump(payload, f, allow_nan=False, indent=2)
 
 
-def _sft(policy, optimizer, data, debug, stage):
-    total = 0.
+def _sft(policy, optimizer, data, debug, stage, recovery):
+    total = recovery.stats.get("cumulative_nll", 0.)
     devices = range(torch.cuda.device_count()) if policy.device.type == "cuda" else ()
-    for i, row in enumerate(data.rows(), 1):
+    for i, row in enumerate(islice(data.rows(), recovery.offset, None), recovery.offset + 1):
         turn = policy.target(row)
         for device in devices:
             torch.cuda.reset_peak_memory_stats(device)
@@ -38,12 +40,7 @@ def _sft(policy, optimizer, data, debug, stage):
                                         target_tokens=len(turn[1]), learning_rate=optimizer.param_groups[0]["lr"],
                                         **peaks))
         debug.progress(i)
-        if stage == "cold-start" and (i==1 or i%100==0):
-            state = dict(step=i, actions=data.count, cumulative_nll=total, optimizer=optimizer.state_dict(),
-                         adapters=[p.detach().cpu() for p in policy.params], data=data.metrics["examples_sha256"])
-            tmp = debug.path/"latest.tmp"
-            torch.save(state,tmp)
-            tmp.replace(debug.path/"latest.pt")
+        recovery.save(i, dict(cumulative_nll=total), interval=20)
     return dict(updates=data.count, mean_action_nll=total/data.count)
 
 
@@ -55,9 +52,10 @@ def _sampler(policy, trace, sampling):
     return sample
 
 
-def _grpo(policy, optimizer, data, args, log, reference, version, debug):
-    updates = kept = 0
-    for i, row in enumerate(data.rows(), 1):
+def _grpo(policy, optimizer, data, args, log, reference, version, debug, recovery):
+    updates = recovery.stats.get("updates", 0)
+    kept = recovery.stats.get("kept", 0)
+    for i, row in enumerate(islice(data.rows(), recovery.offset, None), recovery.offset + 1):
         grader = MachineGrader(row.rubric, manifest_id=row.manifest_id, clean_file=row.clean_file)
         traces = [[] for _ in range(args.group_size)]
         sampling = Sampling()
@@ -67,18 +65,23 @@ def _grpo(policy, optimizer, data, args, log, reference, version, debug):
         updates += grpo_step(policy, optimizer, traces, group, reference, args, debug)
         kept += int(group["keep"])
         debug.progress(i)
+        log.flush()
+        recovery.save(i, dict(updates=updates, kept=kept))
     return dict(updates=updates, groups=data.count, kept=kept, dropped=data.count-kept)
 
 
-def _train(policy, inputs, args, lineage):
+def _train(policy, inputs, args, lineage, state=None):
     with DebugLog(args.output, getattr(args, "expected_steps", None)) as debug:
-        return _stages(policy, inputs, args, lineage, debug)
+        return _stages(policy, inputs, args, lineage, debug, Recovery(policy, debug, state))
 
 
-def _stages(policy, inputs, args, lineage, debug):
-    results = []
+def _stages(policy, inputs, args, lineage, debug, recovery):
+    results = recovery.results
+    lineage = recovery.state.get("lineage", lineage)
     output = Path(args.output)
     for data in inputs:
+        if recovery.state and recovery.state["stage"] != data.stage:
+            continue
         examples, epochs, extra = data, args.epochs, {}
         if data.stage == "cold-start":
             examples = cold_start(data, args, debug)
@@ -88,7 +91,13 @@ def _stages(policy, inputs, args, lineage, debug):
         elif data.stage == "bridge":
             if lineage.get("stage") != "cold-start":
                 raise ValueError("The bridge requires a cold-start adapter.")
-            examples = rejection_sample(policy, data, args, digest(lineage), debug)
+            if recovery.state.get("epoch"):
+                cached = recovery.state["bridge"]
+                examples = RecordedActions(Path(cached["path"]), cached["metrics"])
+            else:
+                recovery.begin(data, "bridge", 0, lineage)
+                examples = rejection_sample(policy, data, args, digest(lineage), debug, recovery)
+            recovery.bridge = dict(path=str(examples.path.resolve()), metrics=examples.metrics)
             epochs, extra = 1, examples.metrics
             if not examples.count:
                 record = dict(stage="bridge", updates=0, status="no_accepted_trajectories", **extra)
@@ -98,16 +107,21 @@ def _stages(policy, inputs, args, lineage, debug):
                 continue
         rate = args.grpo_lr if data.stage == "grpo" else args.lr
         optimizer = torch.optim.AdamW(policy.params, lr=rate, weight_decay=0.)
-        reference = policy.snapshot() if data.stage == "grpo" else None
-        for epoch in range(1, epochs+1):
+        reference = None
+        if data.stage == "grpo":
+            reference = recovery.state["reference"] if recovery.state else policy.snapshot()
+        first = recovery.state.get("epoch", 1)
+        if not 1 <= first <= epochs:
+            raise ValueError("Resume epoch outside configured range.")
+        for epoch in range(first, epochs+1):
             label = f"{data.stage}-{epoch}"
-            debug.begin(data.stage, f"epoch_{epoch}", examples.count)
+            recovery.begin(examples, data.stage, epoch, lineage, optimizer, reference)
             if reference is None:
-                metrics = _sft(policy, optimizer, examples, debug, data.stage)
+                metrics = _sft(policy, optimizer, examples, debug, data.stage, recovery)
             else:
                 with (output/f"{label}.jsonl").open("x") as log:
                     metrics = _grpo(policy, optimizer, data, args, log, reference,
-                                    f"{digest(lineage)}-{label}", debug)
+                                    f"{digest(lineage)}-{label}", debug, recovery)
             record = dict(stage=data.stage, epoch=epoch, **metrics, **extra)
             if metrics["updates"]:
                 checkpoint = output/label
@@ -196,9 +210,13 @@ def execute(args, stages, *, training):
         lineage["base"] = policy.base
     output = Path(args.output)
     output.mkdir(parents=True, exist_ok=False)
-    _save(output/"run.json", dict(settings=vars(args), datasets=[d.receipt() for d in inputs],
-                                  base=policy.base, parent=digest(lineage)))
-    result = _train(policy, inputs, args, lineage) if training else _evaluate(policy, inputs[0], args, lineage)
-    _save(output/"result.json", result)
+    metadata = dict(settings=vars(args), datasets=[d.receipt() for d in inputs],
+                    base=policy.base, parent=digest(lineage))
+    _save(output/"run.json", metadata)
+    resume = getattr(args, "resume_from", None)
+    state = load_state(resume, metadata) if resume else None
+    result = _train(policy, inputs, args, lineage, state) if training else _evaluate(policy, inputs[0], args, lineage)
+    _save(output/"result.tmp", result)
+    (output/"result.tmp").replace(output/"result.json")
     print(json.dumps(result))
     return result

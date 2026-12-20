@@ -169,3 +169,63 @@ def test_cold_bridge_grpo_cpu(tmp_path, monkeypatch):
     assert snapshot["checkpoint"] == grpo["checkpoint"]
     scalars = (tmp_path/"debugging/metrics.jsonl").read_text()
     assert "rated_band" not in scalars and "prompt" not in scalars
+
+    # Simulate losing the process after the last group but before exporting the adapter.
+    state = torch.load(tmp_path/"debugging/latest.pt", map_location="cpu", weights_only=True)
+    assert state["stage"] == "grpo" and state["step"] == 1
+    assert any(not torch.equal(a, b) for a, b in zip(state["adapters"], state["reference"], strict=True))
+    args.output = tmp_path/"recovered"
+    args.output.mkdir()
+    resumed = Policy(args, training=True)
+    monkeypatch.setattr(resumed, "generate", lambda *a, **kw: pytest.fail("replayed a completed group"))
+    report = _train(resumed, stages, args, {"manifests": [], "base": policy.base}, state)
+    assert [row["stage"] for row in report["stages"]] == ["cold-start", "bridge", "grpo"]
+    assert report["stages"][-1]["updates"] == 1
+    for trained, restored in zip(policy.params, resumed.params, strict=True):
+        assert torch.equal(trained, restored)
+
+
+def test_resume_second_epoch_matches_uninterrupted(tmp_path, monkeypatch):
+    from backend.Research.training.recovery import Recovery
+    from backend.Research.training.inputs import sha
+
+    base = tmp_path/"base"
+    tiny(base)
+    partitions = write(tmp_path/"ids", {"train": ["teacher"], "validation": ["v"], "test": ["t"]})
+    item = dict(prompt="Action ", completion='{"tool":"inspect_equipment"}',
+                equipment_id="teacher", manifest_id="a"*64, source="synthetic")
+    data = tmp_path/"examples"
+    data.write_text((json.dumps(item)+"\n")*3)
+    common = ["train", "--method", "sft", "--model", str(base), "--partitions", partitions,
+              "--sft-data", str(data), "--device", "cpu", "--epochs", "2"]
+
+    def run(name, *extra):
+        target = tmp_path/name
+        monkeypatch.setattr(sys, "argv", common + ["--output", str(target), *extra])
+        train.main()
+        return target
+
+    baseline = run("uninterrupted")
+    original = Recovery.save
+
+    def interrupt(self, step, stats, **kwargs):
+        original(self, step, stats, **kwargs)
+        if self.header["epoch"] == 2 and step == 1:
+            raise InterruptedError
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Recovery, "save", interrupt)
+        with pytest.raises(InterruptedError):
+            run("partial")
+    source = tmp_path/"partial/debugging/latest.pt"
+    checksum = sha(source)
+    result = run("resumed", "--resume-from", str(source))
+    assert sha(source) == checksum
+    for name in ("uninterrupted", "resumed"):
+        stages = json.loads((tmp_path/name/"result.json").read_text())["stages"]
+        assert [x["updates"] for x in stages] == [3, 3]
+    assert sha(baseline/"sft-2/adapter_model.safetensors") == sha(result/"sft-2/adapter_model.safetensors")
+    rows = [json.loads(line) for line in (result/"debugging/metrics.jsonl").read_text().splitlines()]
+    assert [row["step"] for row in rows if row["series"]=="sft/update"] == [5, 6]
+    with pytest.raises(ValueError, match="identical model"):
+        run("bad", "--resume-from", str(source), "--lr", "0.03")

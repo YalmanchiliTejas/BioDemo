@@ -1,5 +1,6 @@
 """Replay trusted cold-start decisions and collect on-policy rejection samples."""
 import json
+from itertools import islice
 from pathlib import Path
 
 from ..digital_twin_agent import harness
@@ -127,14 +128,25 @@ def choose(group, threshold):
     return max(eligible, key=lambda i: group["rollouts"][i]["reward"], default=None)
 
 
-def rejection_sample(policy, data, args, revision, debug=None):
+def rejection_sample(policy, data, args, revision, debug=None, recovery=None):
     # Complete the entire sampling pass before constructing an optimizer for this stage.
     path = Path(args.output)/"bridge-actions.jsonl"
     counts = dict(episodes=0, actions=0, sampled=0, first_passes=0, skipped_tasks=0)
     with path.open("x", encoding="utf8") as f, (path.parent/"bridge-grades.jsonl").open("x") as log:
-        if debug:
+        offset = recovery.offset if recovery else 0
+        if offset:
+            counts.update(recovery.stats["counts"])
+            source = Path(recovery.stats["output"])
+            for stream, n in ((f, counts["actions"]), (log, offset)):
+                with (source / Path(stream.name).name).open(encoding="utf8") as previous:
+                    for _ in range(n):
+                        line = previous.readline()
+                        if not line.endswith("\n"):
+                            raise ValueError("Incomplete bridge sampling checkpoint.")
+                        stream.write(line)
+        if debug and not recovery:
             debug.begin("bridge", "sampling", data.count)
-        for i, row in enumerate(data.rows(), 1):
+        for i, row in enumerate(islice(data.rows(), offset, None), offset + 1):
             grader = MachineGrader(row.rubric, manifest_id=row.manifest_id, clean_file=row.clean_file)
             traces = [[] for _ in range(args.bridge_rollouts)]
             sampling = Sampling()
@@ -150,9 +162,12 @@ def rejection_sample(policy, data, args, revision, debug=None):
             log.flush()
             if best is None:
                 counts["skipped_tasks"] += 1
-                continue
-            _record(f, row, traces[best], "rejection_sampled")
-            counts["episodes"] += 1
-            counts["actions"] += len(traces[best])
+            else:
+                _record(f, row, traces[best], "rejection_sampled")
+                counts["episodes"] += 1
+                counts["actions"] += len(traces[best])
+            if recovery:
+                f.flush()
+                recovery.save(i, dict(counts=counts, output=str(path.parent.resolve())))
     counts["first_sample_pass_rate"] = counts["first_passes"]/data.count
     return RecordedActions(path, counts)

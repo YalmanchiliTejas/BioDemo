@@ -101,6 +101,16 @@ Keep all three sets of manifests disjoint. The required files are training tasks
 
 Use `--method cold-bridge` for only the first two stages, `--method cold-start` for the first, or `--method bridge --checkpoint ...` to resume from a cold-start receipt. Omit `--bridge-data` in curriculum mode to go directly to GRPO. Existing `sft` and `sft-grpo` methods continue to consume action rows. Keep generated action files separate from the private `bridge-grades.jsonl` and trusted run receipts.
 
+## Recover interrupted training
+
+`train.sh` runs each attempt in a fresh `$RUN/attempts/000001` style directory. The `$RUN/train` symlink follows the current attempt. Keep earlier attempts for provenance, adapter receipts and bridge samples. Each attempt has its own `debugging/metrics.jsonl` and TensorBoard events. Use `tensorboard --logdir "$RUN/attempts"` to see all segments. The step numbers continue from the last save.
+
+The job restarts an exited trainer until it sees an atomically published `result.json`. Three consecutive attempts without a new checkpoint end the loop with an error. Intentional cancellation stops the job. Four minutes before the wall limit, the batch shell asks the trainer to save at the next action or group boundary. It waits up to two minutes and requests `scontrol requeue` with the same job ID. Queue delays, scheduler limits and emergency kills can still interrupt a run.
+
+For a separate submission after a timeout, set `RESUME_FROM` to an absolute path to a trusted `debugging/latest.pt` and choose a fresh run root. Keep the original run directory and settings, including dataset and base paths. The CLI equivalent is `--resume-from FILE --output NEW_DIRECTORY`. Use `--checkpoint` separately for the initial adapter of a new stage.
+
+SFT saves after the first update, every 20 actions and at epoch end. GRPO saves after each complete group and preserves its frozen reference. Rejection sampling saves after each task. Checkpoints include adapter and optimizer state, stage, epoch, cursor, PyTorch random states and metric counters. Incomplete work after the last save repeats. Old single-epoch cold-start files lack random states and parameter names. Only use those with the original dropout-free policy and parameter order.
+
 ## Run the stages
 
 ```sh

@@ -61,10 +61,12 @@ else
     args+=(--checkpoint "${ADAPTER:?Set ADAPTER to the frozen checkpoint}" "--$split-data" "$DATA/$split.jsonl")
 fi
 if (( !preview )); then
-    output=${RUN:-$SCRATCH/sievance/training/runs/${SLURM_JOB_ID:?Supply RUN or submit with sbatch}}/$mode
-    args+=(--output "$output")
-    echo "Run directory $output"
-    echo "TensorBoard events $output/debugging/tensorboard"
+    RUN=${RUN:-$SCRATCH/sievance/training/runs/${SLURM_JOB_ID:?Supply RUN or submit with sbatch}}
+    if [[ $mode != train ]]; then
+        args+=(--output "$RUN/$mode")
+        echo "Run directory $RUN/$mode"
+        echo "TensorBoard events $RUN/$mode/debugging/tensorboard"
+    fi
 fi
 command=(python -u -m "backend.Research.training.$mode" "${args[@]}")
 if (( preview )); then
@@ -72,4 +74,6 @@ if (( preview )); then
     printf '\n'
     exit 0
 fi
-exec "${command[@]}"
+if [[ $mode != train ]]; then
+    exec "${command[@]}"
+fi

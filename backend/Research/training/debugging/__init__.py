@@ -82,17 +82,18 @@ class DebugLog(ExitStack):
         self.latest = {}
         self.started = perf_counter()
 
-    def begin(self, stage, phase, total):
+    def begin(self, stage, phase, total, offset=0):
+        self.offset = offset
         self.phase = (stage, phase, total, perf_counter())
 
     def progress(self, completed):
         stage, phase, total, start = self.phase
         now = perf_counter()
-        seconds = (now - start) / completed
+        seconds = (now - start) / (completed - self.offset)
         remaining = seconds * (total - completed)
         self.log(stage, "timing/" + phase, dict(completed=completed, total=total, seconds_per_item=seconds,
                                               remaining_seconds=remaining, run_seconds=now-self.started))
-        if completed in (1, total) or completed % 10 == 0:
+        if completed in (self.offset + 1, total) or completed % 10 == 0:
             print(f"{stage} {phase} {completed}/{total}, {seconds:.2f}s per item, "
                   f"estimated {remaining/60:.1f} min left in this phase", flush=True)
 

@@ -15,6 +15,7 @@ METHODS = {
 
 def main():
     parser = plan_parser("Train a machine-design agent")
+    parser.add_argument("--resume-from", help="Trusted debugging/latest.pt from a matching training run")
     parser.add_argument("--method", choices=METHODS, help="Omit to leave the strategy undecided")
     parser.add_argument("--sft-data", help="Machine demonstration JSONL path")
     parser.add_argument("--cold-cache", help="Private verified action replay from prepare_teachers")
