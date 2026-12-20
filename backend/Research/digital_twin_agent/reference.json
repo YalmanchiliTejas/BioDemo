@@ -1,0 +1,1781 @@
+{
+  "name": "Sievance Biomanufacturing Equation Library",
+  "version": "0.1.0",
+  "status": "engineering reference / unvalidated model templates",
+  "sha256": "2edf5a7c2d046d59e51a29c520ca2f52c0970d323d06a0e1a47cbb122feadfc2",
+  "sources": {
+    "doran": {
+      "title": "Bioprocess Engineering Principles, 2nd ed., Doran",
+      "url": "https://www.sciencedirect.com/book/9780122208515/bioprocess-engineering-principles",
+      "location_or_scope": "Chapters 4–11 and reaction/bioreactor chapters; textbook, access may require subscription"
+    },
+    "kit": {
+      "title": "Rischawy, A holistic approach to the modeling of a biopharmaceutical downstream process (2023)",
+      "url": "https://publikationen.bibliothek.kit.edu/1000165228/151808986",
+      "location_or_scope": "Chapters 3–5; chromatography, TFF, connected downstream filtration"
+    },
+    "cho": {
+      "title": "Model-based intensification of CHO cell cultures: One-step strategy from fed-batch to perfusion",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9443430/",
+      "location_or_scope": "Section 3.2, dynamic balances and kinetics"
+    },
+    "ferment": {
+      "title": "Modeling, simulation and optimal control strategy for batch fermentation processes",
+      "url": "https://doi.org/10.1007/s40090-019-0172-9",
+      "location_or_scope": "Bioreactor modeling and parameter estimation; Monod kinetics"
+    },
+    "oxygen": {
+      "title": "Assessment of upstream bioprocessing",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6557955/",
+      "location_or_scope": "Aerobic processes: oxygen transfer and agitation correlations"
+    },
+    "gradients": {
+      "title": "Modeling large-scale bioreactors with diffusion equations, Part II",
+      "url": "https://doi.org/10.1002/bit.28635",
+      "location_or_scope": "Axial diffusion and reaction in large-scale reactors"
+    },
+    "harvest": {
+      "title": "A scale-down mimic for mapping the process performance of centrifugation, depth and sterile filtration",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4999036/",
+      "location_or_scope": "Sigma theory and harvest/filtration experiments"
+    },
+    "hermia": {
+      "title": "Modeling of Filtration Processes—Microfiltration and Depth Filtration for Harvest of a Therapeutic Protein Expressed in Pichia pastoris at Constant Pressure",
+      "url": "https://www.mdpi.com/2306-5354/1/4/260",
+      "location_or_scope": "Constant-pressure blocking models"
+    },
+    "cadet": {
+      "title": "CADET unit operation model equations",
+      "url": "https://cadet.github.io/master/modelling/unit_operations/index.html",
+      "location_or_scope": "General rate, lumped rate and binding models; check version-specific notation"
+    },
+    "mab": {
+      "title": "Modeling and Simulation of Upstream and Downstream Processes for Monoclonal Antibody Production",
+      "url": "https://doi.org/10.1016/j.ifacol.2022.07.523",
+      "location_or_scope": "Fed-batch ODEs and chromatographic PDEs"
+    },
+    "virus": {
+      "title": "Viral clearance capability of monoclonal antibody purification",
+      "url": "https://www.sciencedirect.com/science/article/pii/S1045105624000083",
+      "location_or_scope": "Measured clearance, kinetic plateaus; not a universal kinetic model"
+    },
+    "ufdf": {
+      "title": "Comparing in silico flowsheet optimization strategies in biopharmaceutical downstream processes",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12000642/",
+      "location_or_scope": "UF/DF mass balances"
+    },
+    "lyo": {
+      "title": "LyoPRONTO: An Open-Source Lyophilization Process Optimization Tool",
+      "url": "https://doi.org/10.1208/s12249-019-1532-7",
+      "location_or_scope": "Freezing and primary drying models"
+    },
+    "lyosec": {
+      "title": "Model-Based Real Time Operation of the Freeze-Drying Process",
+      "url": "https://www.mdpi.com/2227-9717/8/3/325",
+      "location_or_scope": "Primary and secondary drying, desorption"
+    },
+    "lyocont": {
+      "title": "Mechanistic Modeling of Continuous Lyophilization for Biopharmaceutical Manufacturing",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12713072/",
+      "location_or_scope": "Spatial models for freezing, primary and secondary drying"
+    },
+    "lyoequip": {
+      "title": "Recommended Best Practices in Freeze Dryer Equipment Performance Qualification: 2022",
+      "url": "https://doi.org/10.1208/s12249-023-02506-x",
+      "location_or_scope": "Equipment capability, pressure and choking"
+    },
+    "lyodesign": {
+      "title": "Practical Advice on Scientific Design of Freeze-Drying Process: 2023 Update",
+      "url": "https://doi.org/10.1007/s11095-023-03607-9",
+      "location_or_scope": "Heat and mass transfer, product resistance and equipment capability"
+    },
+    "fill": {
+      "title": "Characterization of peristaltic pumps and application to fill & finish operations: Part I",
+      "url": "https://www.sciencedirect.com/science/article/pii/S0022354926000110",
+      "location_or_scope": "Backpressure dependence of filling; published characterization, not a universal pump curve"
+    },
+    "cap": {
+      "title": "Quantifying the Vial Capping Process: Residual Seal Force and Container Closure Integrity",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/29954924/",
+      "location_or_scope": "Residual seal force measurements; mechanical proxy requires independent integrity tests"
+    },
+    "idaes": {
+      "title": "IDAES generic unit model library v2.5",
+      "url": "https://idaes-pse.readthedocs.io/en/2.5.0/reference_guides/model_libraries/generic/unit_models/index.html",
+      "location_or_scope": "Unit model equations for heat exchangers, mixers, pressure changers, pumps, valves and reactors"
+    },
+    "bio": {
+      "title": "BioSTEAM model documentation",
+      "url": "https://biosteam.readthedocs.io/en/latest/API/index.html",
+      "location_or_scope": "Equipment model source and correlations; mainly design/steady-state"
+    },
+    "apm": {
+      "title": "APMonitor Process Dynamics and Control",
+      "url": "https://www.apmonitor.com/pdc/index.php",
+      "location_or_scope": "Dynamic balances, parameter identification, control"
+    }
+  },
+  "models": {
+    "balance": {
+      "name": "Control volume: tank, hold vessel, formulation and buffer preparation",
+      "ids": [
+        "balance.volume",
+        "balance.species",
+        "balance.energy",
+        "balance.level"
+      ]
+    },
+    "mixing": {
+      "name": "Agitated media, buffer, seed and formulation tanks; impeller and motor",
+      "ids": [
+        "mixing.re",
+        "mixing.power",
+        "mixing.pumping",
+        "mixing.specific_power",
+        "mixing.tip_speed",
+        "mixing.electrical",
+        "mixing.mixing_time"
+      ]
+    },
+    "microbial": {
+      "name": "Microbial fermenter: batch/fed-batch/continuous",
+      "ids": [
+        "microbial.monod",
+        "microbial.substrate_uptake",
+        "microbial.product_rate",
+        "microbial.biomass",
+        "microbial.substrate",
+        "microbial.product"
+      ]
+    },
+    "cho": {
+      "name": "Mammalian CHO seed and production bioreactor: batch or fed-batch",
+      "ids": [
+        "cho.viable",
+        "cho.dead",
+        "cho.metabolite",
+        "cho.product",
+        "cho.viability",
+        "cho.growth_example"
+      ]
+    },
+    "perfusion": {
+      "name": "Perfusion bioreactor and cell retention",
+      "ids": [
+        "perfusion.volume",
+        "perfusion.viable",
+        "perfusion.dead",
+        "perfusion.solute",
+        "perfusion.dilution"
+      ]
+    },
+    "oxygen": {
+      "name": "Sparger, aeration, oxygen and CO2 transport",
+      "ids": [
+        "oxygen.henry",
+        "oxygen.otr",
+        "oxygen.our",
+        "oxygen.balance",
+        "oxygen.kla_correlation",
+        "oxygen.do"
+      ]
+    },
+    "axial": {
+      "name": "Large-scale bioreactor spatial gradients",
+      "ids": [
+        "axial.species",
+        "axial.thermal"
+      ]
+    },
+    "centrifuge": {
+      "name": "Disc-stack centrifuge for cell harvest",
+      "ids": [
+        "centrifuge.stokes",
+        "centrifuge.radial",
+        "centrifuge.sigma",
+        "centrifuge.capacity",
+        "centrifuge.outlet"
+      ]
+    },
+    "filter": {
+      "name": "Depth filtration, sterile filtration and virus filtration: hydraulic backbone",
+      "ids": [
+        "filter.darcy",
+        "filter.flow",
+        "filter.cake_mass",
+        "filter.cake_resistance",
+        "filter.hermia",
+        "filter.sieving"
+      ]
+    },
+    "depth_filter": {
+      "name": "Depth filter — solids capture and adsorption extension",
+      "ids": [
+        "depth_filter.capture",
+        "depth_filter.concentration",
+        "depth_filter.retention"
+      ]
+    },
+    "sterile_virus_filter": {
+      "name": "Sterile/virus filter — independent challenge retention metrics",
+      "ids": [
+        "sterile_virus_filter.in_count",
+        "sterile_virus_filter.out_count",
+        "sterile_virus_filter.log_reduction"
+      ]
+    },
+    "chromatography": {
+      "name": "Packed-bed chromatography: general rate transport model (Protein A and ion exchange)",
+      "ids": [
+        "chromatography.velocity",
+        "chromatography.bulk",
+        "chromatography.particle",
+        "chromatography.particle_surface",
+        "chromatography.particle_center",
+        "chromatography.column_inlet",
+        "chromatography.column_outlet",
+        "chromatography.ergun"
+      ]
+    },
+    "protein_a": {
+      "name": "Protein A affinity chromatography binding closure",
+      "ids": [
+        "protein_a.kinetic",
+        "protein_a.equilibrium",
+        "protein_a.constant"
+      ]
+    },
+    "ion_exchange": {
+      "name": "Cation and anion exchange chromatography binding closure",
+      "ids": [
+        "ion_exchange.charge",
+        "ion_exchange.steric",
+        "ion_exchange.sma"
+      ]
+    },
+    "inactivation": {
+      "name": "Low-pH virus inactivation/hold vessel",
+      "ids": [
+        "inactivation.kinetics",
+        "inactivation.log_reduction",
+        "inactivation.constant_k"
+      ]
+    },
+    "ufdf": {
+      "name": "Tangential flow filtration / ultrafiltration / diafiltration",
+      "ids": [
+        "ufdf.tmp",
+        "ufdf.flux",
+        "ufdf.flow",
+        "ufdf.volume",
+        "ufdf.sieving",
+        "ufdf.solute",
+        "ufdf.film",
+        "ufdf.DV",
+        "ufdf.washout"
+      ]
+    },
+    "lyo_freezing": {
+      "name": "Batch lyophiliser — freezing",
+      "ids": [
+        "lyo_freezing.biot",
+        "lyo_freezing.liquid",
+        "lyo_freezing.phase_change",
+        "lyo_freezing.frozen"
+      ]
+    },
+    "lyo_primary": {
+      "name": "Batch lyophiliser — primary drying, reduced quasi-steady vial model",
+      "ids": [
+        "lyo_primary.remaining",
+        "lyo_primary.vapor_pressure",
+        "lyo_primary.resistance",
+        "lyo_primary.flux",
+        "lyo_primary.shelf_heat",
+        "lyo_primary.frozen_heat",
+        "lyo_primary.interface_energy",
+        "lyo_primary.front",
+        "lyo_primary.constraint"
+      ]
+    },
+    "lyo_secondary": {
+      "name": "Batch lyophiliser — secondary drying (desorption)",
+      "ids": [
+        "lyo_secondary.arrhenius",
+        "lyo_secondary.moisture",
+        "lyo_secondary.water",
+        "lyo_secondary.thermal"
+      ]
+    },
+    "lyo_continuous": {
+      "name": "Continuous lyophilisation — axial product thermal/transport model extension",
+      "ids": [
+        "lyo_continuous.thermal",
+        "lyo_continuous.secondary_moisture",
+        "lyo_continuous.secondary_heat",
+        "lyo_continuous.flux_boundary",
+        "lyo_continuous.residence"
+      ]
+    },
+    "vacuum": {
+      "name": "Freeze dryer vacuum chamber, vacuum pump, condenser",
+      "ids": [
+        "vacuum.chamber",
+        "vacuum.condenser",
+        "vacuum.duct",
+        "vacuum.pump",
+        "vacuum.ice_capture",
+        "vacuum.heat_load"
+      ]
+    },
+    "fill": {
+      "name": "Aseptic liquid filling machine / peristaltic metering pump",
+      "ids": [
+        "fill.ideal",
+        "fill.volume",
+        "fill.mass",
+        "fill.constant_flow"
+      ]
+    },
+    "cap": {
+      "name": "Vial stoppering, crimping and capping",
+      "ids": [
+        "cap.compression",
+        "cap.instant",
+        "cap.relax",
+        "cap.force_proxy"
+      ]
+    },
+    "pipe": {
+      "name": "Piping, transfer lines, restrictions",
+      "ids": [
+        "pipe.geometry",
+        "pipe.re",
+        "pipe.laminar",
+        "pipe.turbulent",
+        "pipe.pressure_drop"
+      ],
+      "units": {
+        "Q": "m^3/s",
+        "D": "m",
+        "L": "m",
+        "A": "m^2",
+        "v": "m/s",
+        "rho": "kg/m^3",
+        "mu": "Pa*s",
+        "Re": "1",
+        "f": "1",
+        "rough": "m",
+        "K_sum": "1",
+        "g": "m/s^2",
+        "Delta_z": "m",
+        "DeltaP": "Pa"
+      }
+    },
+    "pump": {
+      "name": "Centrifugal and positive-displacement liquid pumps",
+      "ids": [
+        "pump.head",
+        "pump.power",
+        "pump.affinity",
+        "pump.displacement",
+        "pump.npsh"
+      ],
+      "units": {
+        "Q": "m^3/s",
+        "DeltaP": "Pa",
+        "H": "m",
+        "rho": "kg/m^3",
+        "g": "m/s^2",
+        "eta": "1",
+        "P_shaft": "W",
+        "P_hyd": "W",
+        "N": "1/s",
+        "N_ref": "1/s",
+        "Q_ref": "m^3/s",
+        "H_ref": "m",
+        "D_rev": "m^3/rev",
+        "eta_v": "1",
+        "P_suction": "Pa",
+        "P_vap": "Pa",
+        "v_s": "m/s",
+        "NPSHa": "m"
+      }
+    },
+    "valve": {
+      "name": "Liquid control valves and feed metering",
+      "ids": [
+        "valve.flow",
+        "valve.actuator"
+      ],
+      "units": {
+        "Q": "m^3/s",
+        "DeltaP": "Pa",
+        "rho": "kg/m^3",
+        "C_d": "1",
+        "A_eff": "m^2",
+        "x": "1",
+        "u_cmd": "1",
+        "tau": "s"
+      }
+    },
+    "heat_exchanger": {
+      "name": "Heat exchangers, jackets, heating/cooling coils and heaters",
+      "ids": [
+        "heat_exchanger.hot",
+        "heat_exchanger.cold",
+        "heat_exchanger.end_diffs",
+        "heat_exchanger.lmtd",
+        "heat_exchanger.transfer",
+        "heat_exchanger.fouling",
+        "heat_exchanger.jacket"
+      ],
+      "units": {
+        "Q_dot": "W",
+        "m_h": "kg/s",
+        "m_c": "kg/s",
+        "cp_h": "J/(kg*K)",
+        "cp_c": "J/(kg*K)",
+        "T_hi": "K",
+        "T_ho": "K",
+        "T_ci": "K",
+        "T_co": "K",
+        "U": "W/(m^2*K)",
+        "A": "m^2",
+        "F_corr": "1",
+        "DT1": "K",
+        "DT2": "K",
+        "DTlm": "K",
+        "C_th": "J/K",
+        "T": "K",
+        "T_j": "K",
+        "H_loss": "W",
+        "H_elec": "W",
+        "R_f": "m^2*K/W",
+        "U_clean": "W/(m^2*K)"
+      }
+    },
+    "compressor": {
+      "name": "Gas compressors and blowers",
+      "ids": [
+        "compressor.isentropic",
+        "compressor.actual",
+        "compressor.power"
+      ],
+      "units": {
+        "P_1": "Pa",
+        "P_2": "Pa",
+        "T_1": "K",
+        "T_2s": "K",
+        "T_2": "K",
+        "gamma": "1",
+        "cp": "J/(kg*K)",
+        "eta_s": "1",
+        "m_dot": "kg/s",
+        "W_dot": "W"
+      }
+    },
+    "separator": {
+      "name": "Generic splitters, stream mixers and separators",
+      "ids": [
+        "separator.split",
+        "separator.mix_mass",
+        "separator.mix_energy"
+      ]
+    },
+    "instrument_control": {
+      "name": "Sensor dynamics and closed-loop control (shared overlay)",
+      "ids": [
+        "instrument_control.sensor",
+        "instrument_control.measurement",
+        "instrument_control.error",
+        "instrument_control.integral",
+        "instrument_control.pid",
+        "instrument_control.saturation"
+      ]
+    }
+  },
+  "records": {
+    "balance.volume": {
+      "kind": "ODE",
+      "reference_ids": [
+        "doran",
+        "idaes",
+        "apm"
+      ],
+      "requires_calibration": false
+    },
+    "balance.species": {
+      "kind": "ODE",
+      "reference_ids": [
+        "doran",
+        "idaes",
+        "apm"
+      ],
+      "requires_calibration": false
+    },
+    "balance.energy": {
+      "kind": "ODE",
+      "reference_ids": [
+        "doran",
+        "idaes",
+        "apm"
+      ],
+      "requires_calibration": false
+    },
+    "balance.level": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "doran",
+        "idaes",
+        "apm"
+      ],
+      "requires_calibration": false
+    },
+    "mixing.re": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "doran",
+        "oxygen"
+      ],
+      "requires_calibration": false
+    },
+    "mixing.power": {
+      "kind": "correlation",
+      "reference_ids": [
+        "doran",
+        "oxygen"
+      ],
+      "requires_calibration": true
+    },
+    "mixing.pumping": {
+      "kind": "correlation",
+      "reference_ids": [
+        "doran",
+        "oxygen"
+      ],
+      "requires_calibration": true
+    },
+    "mixing.specific_power": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "doran",
+        "oxygen"
+      ],
+      "requires_calibration": false
+    },
+    "mixing.tip_speed": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "doran",
+        "oxygen"
+      ],
+      "requires_calibration": false
+    },
+    "mixing.electrical": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "doran",
+        "oxygen"
+      ],
+      "requires_calibration": false
+    },
+    "mixing.mixing_time": {
+      "kind": "correlation",
+      "reference_ids": [
+        "doran",
+        "oxygen"
+      ],
+      "requires_calibration": true
+    },
+    "microbial.monod": {
+      "kind": "kinetic_closure",
+      "reference_ids": [
+        "doran",
+        "ferment"
+      ],
+      "requires_calibration": true
+    },
+    "microbial.substrate_uptake": {
+      "kind": "kinetic_closure",
+      "reference_ids": [
+        "doran",
+        "ferment"
+      ],
+      "requires_calibration": true
+    },
+    "microbial.product_rate": {
+      "kind": "kinetic_closure",
+      "reference_ids": [
+        "doran",
+        "ferment"
+      ],
+      "requires_calibration": true
+    },
+    "microbial.biomass": {
+      "kind": "ODE",
+      "reference_ids": [
+        "doran",
+        "ferment"
+      ],
+      "requires_calibration": false
+    },
+    "microbial.substrate": {
+      "kind": "ODE",
+      "reference_ids": [
+        "doran",
+        "ferment"
+      ],
+      "requires_calibration": false
+    },
+    "microbial.product": {
+      "kind": "ODE",
+      "reference_ids": [
+        "doran",
+        "ferment"
+      ],
+      "requires_calibration": false
+    },
+    "cho.viable": {
+      "kind": "ODE",
+      "reference_ids": [
+        "cho",
+        "mab",
+        "doran"
+      ],
+      "requires_calibration": false
+    },
+    "cho.dead": {
+      "kind": "ODE",
+      "reference_ids": [
+        "cho",
+        "mab",
+        "doran"
+      ],
+      "requires_calibration": false
+    },
+    "cho.metabolite": {
+      "kind": "ODE",
+      "reference_ids": [
+        "cho",
+        "mab",
+        "doran"
+      ],
+      "requires_calibration": false
+    },
+    "cho.product": {
+      "kind": "ODE",
+      "reference_ids": [
+        "cho",
+        "mab",
+        "doran"
+      ],
+      "requires_calibration": false
+    },
+    "cho.viability": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "cho",
+        "mab",
+        "doran"
+      ],
+      "requires_calibration": false
+    },
+    "cho.growth_example": {
+      "kind": "kinetic_closure",
+      "reference_ids": [
+        "cho",
+        "mab",
+        "doran"
+      ],
+      "requires_calibration": true
+    },
+    "perfusion.volume": {
+      "kind": "ODE",
+      "reference_ids": [
+        "cho",
+        "kit"
+      ],
+      "requires_calibration": false
+    },
+    "perfusion.viable": {
+      "kind": "ODE",
+      "reference_ids": [
+        "cho",
+        "kit"
+      ],
+      "requires_calibration": false
+    },
+    "perfusion.dead": {
+      "kind": "ODE",
+      "reference_ids": [
+        "cho",
+        "kit"
+      ],
+      "requires_calibration": false
+    },
+    "perfusion.solute": {
+      "kind": "ODE",
+      "reference_ids": [
+        "cho",
+        "kit"
+      ],
+      "requires_calibration": false
+    },
+    "perfusion.dilution": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "cho",
+        "kit"
+      ],
+      "requires_calibration": false
+    },
+    "oxygen.henry": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "doran",
+        "oxygen",
+        "gradients"
+      ],
+      "requires_calibration": false
+    },
+    "oxygen.otr": {
+      "kind": "transport_closure",
+      "reference_ids": [
+        "doran",
+        "oxygen",
+        "gradients"
+      ],
+      "requires_calibration": true
+    },
+    "oxygen.our": {
+      "kind": "kinetic_closure",
+      "reference_ids": [
+        "doran",
+        "oxygen",
+        "gradients"
+      ],
+      "requires_calibration": true
+    },
+    "oxygen.balance": {
+      "kind": "ODE",
+      "reference_ids": [
+        "doran",
+        "oxygen",
+        "gradients"
+      ],
+      "requires_calibration": false
+    },
+    "oxygen.kla_correlation": {
+      "kind": "correlation",
+      "reference_ids": [
+        "doran",
+        "oxygen",
+        "gradients"
+      ],
+      "requires_calibration": true
+    },
+    "oxygen.do": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "doran",
+        "oxygen",
+        "gradients"
+      ],
+      "requires_calibration": false
+    },
+    "axial.species": {
+      "kind": "PDE",
+      "reference_ids": [
+        "gradients",
+        "doran"
+      ],
+      "requires_calibration": false
+    },
+    "axial.thermal": {
+      "kind": "PDE",
+      "reference_ids": [
+        "gradients",
+        "doran"
+      ],
+      "requires_calibration": false
+    },
+    "centrifuge.stokes": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "harvest",
+        "doran"
+      ],
+      "requires_calibration": false
+    },
+    "centrifuge.radial": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "harvest",
+        "doran"
+      ],
+      "requires_calibration": false
+    },
+    "centrifuge.sigma": {
+      "kind": "geometry",
+      "reference_ids": [
+        "harvest",
+        "doran"
+      ],
+      "requires_calibration": false
+    },
+    "centrifuge.capacity": {
+      "kind": "screening",
+      "reference_ids": [
+        "harvest",
+        "doran"
+      ],
+      "requires_calibration": true
+    },
+    "centrifuge.outlet": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "harvest",
+        "doran"
+      ],
+      "requires_calibration": false
+    },
+    "filter.darcy": {
+      "kind": "transport_closure",
+      "reference_ids": [
+        "kit",
+        "harvest",
+        "hermia",
+        "doran"
+      ],
+      "requires_calibration": true
+    },
+    "filter.flow": {
+      "kind": "ODE",
+      "reference_ids": [
+        "kit",
+        "harvest",
+        "hermia",
+        "doran"
+      ],
+      "requires_calibration": false
+    },
+    "filter.cake_mass": {
+      "kind": "ODE",
+      "reference_ids": [
+        "kit",
+        "harvest",
+        "hermia",
+        "doran"
+      ],
+      "requires_calibration": false
+    },
+    "filter.cake_resistance": {
+      "kind": "closure",
+      "reference_ids": [
+        "kit",
+        "harvest",
+        "hermia",
+        "doran"
+      ],
+      "requires_calibration": true
+    },
+    "filter.hermia": {
+      "kind": "alternative_empirical_ODE",
+      "reference_ids": [
+        "kit",
+        "harvest",
+        "hermia",
+        "doran"
+      ],
+      "requires_calibration": true
+    },
+    "filter.sieving": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "kit",
+        "harvest",
+        "hermia",
+        "doran"
+      ],
+      "requires_calibration": false
+    },
+    "depth_filter.capture": {
+      "kind": "screening",
+      "reference_ids": [
+        "kit",
+        "harvest",
+        "hermia"
+      ],
+      "requires_calibration": true
+    },
+    "depth_filter.concentration": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "kit",
+        "harvest",
+        "hermia"
+      ],
+      "requires_calibration": false
+    },
+    "depth_filter.retention": {
+      "kind": "ODE",
+      "reference_ids": [
+        "kit",
+        "harvest",
+        "hermia"
+      ],
+      "requires_calibration": false
+    },
+    "sterile_virus_filter.in_count": {
+      "kind": "ODE",
+      "reference_ids": [
+        "harvest",
+        "kit",
+        "virus"
+      ],
+      "requires_calibration": false
+    },
+    "sterile_virus_filter.out_count": {
+      "kind": "ODE",
+      "reference_ids": [
+        "harvest",
+        "kit",
+        "virus"
+      ],
+      "requires_calibration": false
+    },
+    "sterile_virus_filter.log_reduction": {
+      "kind": "metric",
+      "reference_ids": [
+        "harvest",
+        "kit",
+        "virus"
+      ],
+      "requires_calibration": false
+    },
+    "chromatography.velocity": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "cadet",
+        "mab",
+        "kit"
+      ],
+      "requires_calibration": false
+    },
+    "chromatography.bulk": {
+      "kind": "PDE",
+      "reference_ids": [
+        "cadet",
+        "mab",
+        "kit"
+      ],
+      "requires_calibration": false
+    },
+    "chromatography.particle": {
+      "kind": "PDE",
+      "reference_ids": [
+        "cadet",
+        "mab",
+        "kit"
+      ],
+      "requires_calibration": false
+    },
+    "chromatography.particle_surface": {
+      "kind": "boundary",
+      "reference_ids": [
+        "cadet",
+        "mab",
+        "kit"
+      ],
+      "requires_calibration": false
+    },
+    "chromatography.particle_center": {
+      "kind": "boundary",
+      "reference_ids": [
+        "cadet",
+        "mab",
+        "kit"
+      ],
+      "requires_calibration": false
+    },
+    "chromatography.column_inlet": {
+      "kind": "boundary",
+      "reference_ids": [
+        "cadet",
+        "mab",
+        "kit"
+      ],
+      "requires_calibration": false
+    },
+    "chromatography.column_outlet": {
+      "kind": "boundary",
+      "reference_ids": [
+        "cadet",
+        "mab",
+        "kit"
+      ],
+      "requires_calibration": false
+    },
+    "chromatography.ergun": {
+      "kind": "correlation",
+      "reference_ids": [
+        "cadet",
+        "mab",
+        "kit"
+      ],
+      "requires_calibration": true
+    },
+    "protein_a.kinetic": {
+      "kind": "kinetic_closure",
+      "reference_ids": [
+        "cadet",
+        "mab",
+        "kit"
+      ],
+      "requires_calibration": true
+    },
+    "protein_a.equilibrium": {
+      "kind": "alternative_algebraic",
+      "reference_ids": [
+        "cadet",
+        "mab",
+        "kit"
+      ],
+      "requires_calibration": false
+    },
+    "protein_a.constant": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "cadet",
+        "mab",
+        "kit"
+      ],
+      "requires_calibration": false
+    },
+    "ion_exchange.charge": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "cadet",
+        "kit"
+      ],
+      "requires_calibration": false
+    },
+    "ion_exchange.steric": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "cadet",
+        "kit"
+      ],
+      "requires_calibration": false
+    },
+    "ion_exchange.sma": {
+      "kind": "kinetic_closure",
+      "reference_ids": [
+        "cadet",
+        "kit"
+      ],
+      "requires_calibration": true
+    },
+    "inactivation.kinetics": {
+      "kind": "screening_ODE",
+      "reference_ids": [
+        "virus",
+        "doran"
+      ],
+      "requires_calibration": true
+    },
+    "inactivation.log_reduction": {
+      "kind": "metric",
+      "reference_ids": [
+        "virus",
+        "doran"
+      ],
+      "requires_calibration": false
+    },
+    "inactivation.constant_k": {
+      "kind": "alternative_analytic",
+      "reference_ids": [
+        "virus",
+        "doran"
+      ],
+      "requires_calibration": false
+    },
+    "ufdf.tmp": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "ufdf",
+        "kit"
+      ],
+      "requires_calibration": false
+    },
+    "ufdf.flux": {
+      "kind": "transport_closure",
+      "reference_ids": [
+        "ufdf",
+        "kit"
+      ],
+      "requires_calibration": true
+    },
+    "ufdf.flow": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "ufdf",
+        "kit"
+      ],
+      "requires_calibration": false
+    },
+    "ufdf.volume": {
+      "kind": "ODE",
+      "reference_ids": [
+        "ufdf",
+        "kit"
+      ],
+      "requires_calibration": false
+    },
+    "ufdf.sieving": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "ufdf",
+        "kit"
+      ],
+      "requires_calibration": false
+    },
+    "ufdf.solute": {
+      "kind": "ODE",
+      "reference_ids": [
+        "ufdf",
+        "kit"
+      ],
+      "requires_calibration": false
+    },
+    "ufdf.film": {
+      "kind": "optional_closure",
+      "reference_ids": [
+        "ufdf",
+        "kit"
+      ],
+      "requires_calibration": true
+    },
+    "ufdf.DV": {
+      "kind": "ODE",
+      "reference_ids": [
+        "ufdf",
+        "kit"
+      ],
+      "requires_calibration": false
+    },
+    "ufdf.washout": {
+      "kind": "analytic_limit",
+      "reference_ids": [
+        "ufdf",
+        "kit"
+      ],
+      "requires_calibration": false
+    },
+    "lyo_freezing.biot": {
+      "kind": "screening",
+      "reference_ids": [
+        "lyo",
+        "lyocont"
+      ],
+      "requires_calibration": true
+    },
+    "lyo_freezing.liquid": {
+      "kind": "ODE",
+      "reference_ids": [
+        "lyo",
+        "lyocont"
+      ],
+      "requires_calibration": false
+    },
+    "lyo_freezing.phase_change": {
+      "kind": "ODE",
+      "reference_ids": [
+        "lyo",
+        "lyocont"
+      ],
+      "requires_calibration": false
+    },
+    "lyo_freezing.frozen": {
+      "kind": "ODE",
+      "reference_ids": [
+        "lyo",
+        "lyocont"
+      ],
+      "requires_calibration": false
+    },
+    "lyo_primary.remaining": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "lyo",
+        "lyodesign"
+      ],
+      "requires_calibration": false
+    },
+    "lyo_primary.vapor_pressure": {
+      "kind": "thermo_approx",
+      "reference_ids": [
+        "lyo",
+        "lyodesign"
+      ],
+      "requires_calibration": false
+    },
+    "lyo_primary.resistance": {
+      "kind": "correlation",
+      "reference_ids": [
+        "lyo",
+        "lyodesign"
+      ],
+      "requires_calibration": true
+    },
+    "lyo_primary.flux": {
+      "kind": "transport_closure",
+      "reference_ids": [
+        "lyo",
+        "lyodesign"
+      ],
+      "requires_calibration": true
+    },
+    "lyo_primary.shelf_heat": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "lyo",
+        "lyodesign"
+      ],
+      "requires_calibration": false
+    },
+    "lyo_primary.frozen_heat": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "lyo",
+        "lyodesign"
+      ],
+      "requires_calibration": false
+    },
+    "lyo_primary.interface_energy": {
+      "kind": "DAE_constraint",
+      "reference_ids": [
+        "lyo",
+        "lyodesign"
+      ],
+      "requires_calibration": false
+    },
+    "lyo_primary.front": {
+      "kind": "ODE",
+      "reference_ids": [
+        "lyo",
+        "lyodesign"
+      ],
+      "requires_calibration": false
+    },
+    "lyo_primary.constraint": {
+      "kind": "screening",
+      "reference_ids": [
+        "lyo",
+        "lyodesign"
+      ],
+      "requires_calibration": true
+    },
+    "lyo_secondary.arrhenius": {
+      "kind": "kinetic_closure",
+      "reference_ids": [
+        "lyosec",
+        "lyocont"
+      ],
+      "requires_calibration": true
+    },
+    "lyo_secondary.moisture": {
+      "kind": "ODE",
+      "reference_ids": [
+        "lyosec",
+        "lyocont"
+      ],
+      "requires_calibration": false
+    },
+    "lyo_secondary.water": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "lyosec",
+        "lyocont"
+      ],
+      "requires_calibration": false
+    },
+    "lyo_secondary.thermal": {
+      "kind": "ODE",
+      "reference_ids": [
+        "lyosec",
+        "lyocont"
+      ],
+      "requires_calibration": false
+    },
+    "lyo_continuous.thermal": {
+      "kind": "PDE",
+      "reference_ids": [
+        "lyocont",
+        "lyo",
+        "lyosec"
+      ],
+      "requires_calibration": false
+    },
+    "lyo_continuous.secondary_moisture": {
+      "kind": "PDE_local",
+      "reference_ids": [
+        "lyocont",
+        "lyo",
+        "lyosec"
+      ],
+      "requires_calibration": false
+    },
+    "lyo_continuous.secondary_heat": {
+      "kind": "closure",
+      "reference_ids": [
+        "lyocont",
+        "lyo",
+        "lyosec"
+      ],
+      "requires_calibration": true
+    },
+    "lyo_continuous.flux_boundary": {
+      "kind": "boundary",
+      "reference_ids": [
+        "lyocont",
+        "lyo",
+        "lyosec"
+      ],
+      "requires_calibration": false
+    },
+    "lyo_continuous.residence": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "lyocont",
+        "lyo",
+        "lyosec"
+      ],
+      "requires_calibration": false
+    },
+    "vacuum.chamber": {
+      "kind": "ODE",
+      "reference_ids": [
+        "lyoequip",
+        "lyodesign",
+        "idaes"
+      ],
+      "requires_calibration": false
+    },
+    "vacuum.condenser": {
+      "kind": "ODE",
+      "reference_ids": [
+        "lyoequip",
+        "lyodesign",
+        "idaes"
+      ],
+      "requires_calibration": false
+    },
+    "vacuum.duct": {
+      "kind": "correlation",
+      "reference_ids": [
+        "lyoequip",
+        "lyodesign",
+        "idaes"
+      ],
+      "requires_calibration": true
+    },
+    "vacuum.pump": {
+      "kind": "correlation",
+      "reference_ids": [
+        "lyoequip",
+        "lyodesign",
+        "idaes"
+      ],
+      "requires_calibration": true
+    },
+    "vacuum.ice_capture": {
+      "kind": "ODE",
+      "reference_ids": [
+        "lyoequip",
+        "lyodesign",
+        "idaes"
+      ],
+      "requires_calibration": false
+    },
+    "vacuum.heat_load": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "lyoequip",
+        "lyodesign",
+        "idaes"
+      ],
+      "requires_calibration": false
+    },
+    "fill.ideal": {
+      "kind": "screening",
+      "reference_ids": [
+        "fill",
+        "idaes"
+      ],
+      "requires_calibration": true
+    },
+    "fill.volume": {
+      "kind": "ODE",
+      "reference_ids": [
+        "fill",
+        "idaes"
+      ],
+      "requires_calibration": false
+    },
+    "fill.mass": {
+      "kind": "ODE",
+      "reference_ids": [
+        "fill",
+        "idaes"
+      ],
+      "requires_calibration": false
+    },
+    "fill.constant_flow": {
+      "kind": "analytic_limit",
+      "reference_ids": [
+        "fill",
+        "idaes"
+      ],
+      "requires_calibration": false
+    },
+    "cap.compression": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "cap"
+      ],
+      "requires_calibration": false
+    },
+    "cap.instant": {
+      "kind": "screening",
+      "reference_ids": [
+        "cap"
+      ],
+      "requires_calibration": true
+    },
+    "cap.relax": {
+      "kind": "screening",
+      "reference_ids": [
+        "cap"
+      ],
+      "requires_calibration": true
+    },
+    "cap.force_proxy": {
+      "kind": "screening",
+      "reference_ids": [
+        "cap"
+      ],
+      "requires_calibration": true
+    },
+    "pipe.geometry": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "doran",
+        "idaes",
+        "bio"
+      ],
+      "requires_calibration": false,
+      "expression": "A = pi*D^2/4; v = Q/A",
+      "conditions": "Circular pipe."
+    },
+    "pipe.re": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "doran",
+        "idaes",
+        "bio"
+      ],
+      "requires_calibration": false,
+      "expression": "Re = rho*abs(v)*D/mu",
+      "conditions": "Newtonian fluid."
+    },
+    "pipe.laminar": {
+      "kind": "correlation",
+      "reference_ids": [
+        "doran",
+        "idaes",
+        "bio"
+      ],
+      "requires_calibration": true,
+      "expression": "f = 64/Re",
+      "conditions": "Fully developed laminar, Re>0; at zero flow take pressure friction limit 0."
+    },
+    "pipe.turbulent": {
+      "kind": "implicit_closure",
+      "reference_ids": [
+        "doran",
+        "idaes",
+        "bio"
+      ],
+      "requires_calibration": true,
+      "expression": "1/sqrt(f) = -2*log10(rough/(3.7*D)+2.51/(Re*sqrt(f)))",
+      "conditions": "Colebrook for fully turbulent regime; transition needs separate handling."
+    },
+    "pipe.pressure_drop": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "doran",
+        "idaes",
+        "bio"
+      ],
+      "requires_calibration": false,
+      "expression": "DeltaP = (f*L/D+K_sum)*rho*v*abs(v)/2 + rho*g*Delta_z",
+      "conditions": "Same inlet/outlet area, steady incompressible; no shaft work."
+    },
+    "pump.head": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "idaes",
+        "bio",
+        "apm"
+      ],
+      "requires_calibration": false,
+      "expression": "DeltaP = rho*g*H",
+      "conditions": "Same velocity/elevation at ports; otherwise total head balance."
+    },
+    "pump.power": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "idaes",
+        "bio",
+        "apm"
+      ],
+      "requires_calibration": false,
+      "expression": "P_hyd = Q*DeltaP; P_shaft = P_hyd/eta",
+      "conditions": "Forward pumping, eta>0; idle losses separate."
+    },
+    "pump.affinity": {
+      "kind": "correlation",
+      "reference_ids": [
+        "idaes",
+        "bio",
+        "apm"
+      ],
+      "requires_calibration": true,
+      "expression": "Q/Q_ref = N/N_ref; H/H_ref = (N/N_ref)^2",
+      "conditions": "Homologous centrifugal operating points, unchanged impeller geometry; use full head-flow curve for actual point."
+    },
+    "pump.displacement": {
+      "kind": "alternative_closure",
+      "reference_ids": [
+        "idaes",
+        "bio",
+        "apm"
+      ],
+      "requires_calibration": true,
+      "expression": "Q = D_rev*N*eta_v",
+      "conditions": "Positive-displacement model only; eta_v depends on pressure and conditions."
+    },
+    "pump.npsh": {
+      "kind": "screening",
+      "reference_ids": [
+        "idaes",
+        "bio",
+        "apm"
+      ],
+      "requires_calibration": true,
+      "expression": "NPSHa = (P_suction-P_vap)/(rho*g)+v_s^2/(2*g)",
+      "conditions": "At defined pump suction datum; compare with vendor NPSHr and margin."
+    },
+    "valve.flow": {
+      "kind": "correlation",
+      "reference_ids": [
+        "idaes",
+        "apm"
+      ],
+      "requires_calibration": true,
+      "expression": "Q = C_d*A_eff*sign(DeltaP)*sqrt(2*abs(DeltaP)/rho)",
+      "conditions": "No cavitation or choking; use manufacturer Cv/Kv model with consistent units if available."
+    },
+    "valve.actuator": {
+      "kind": "ODE",
+      "reference_ids": [
+        "idaes",
+        "apm"
+      ],
+      "requires_calibration": false,
+      "expression": "tau*dx/dt = u_cmd-x",
+      "conditions": "First-order approximation; 0<=x,u_cmd<=1; stiction/hysteresis separate."
+    },
+    "heat_exchanger.hot": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "doran",
+        "idaes",
+        "bio"
+      ],
+      "requires_calibration": false,
+      "expression": "Q_dot = m_h*cp_h*(T_hi-T_ho)",
+      "conditions": "Steady adiabatic exchanger, no phase change."
+    },
+    "heat_exchanger.cold": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "doran",
+        "idaes",
+        "bio"
+      ],
+      "requires_calibration": false,
+      "expression": "Q_dot = m_c*cp_c*(T_co-T_ci)",
+      "conditions": "Same heat transfer rate if no ambient loss."
+    },
+    "heat_exchanger.end_diffs": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "doran",
+        "idaes",
+        "bio"
+      ],
+      "requires_calibration": false,
+      "expression": "DT1 = T_hi-T_co; DT2 = T_ho-T_ci",
+      "conditions": "Countercurrent only."
+    },
+    "heat_exchanger.lmtd": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "doran",
+        "idaes",
+        "bio"
+      ],
+      "requires_calibration": false,
+      "expression": "DTlm = (DT1-DT2)/ln(DT1/DT2)",
+      "conditions": "Both differences positive; limit DT1=DT2 gives DTlm=DT1."
+    },
+    "heat_exchanger.transfer": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "doran",
+        "idaes",
+        "bio"
+      ],
+      "requires_calibration": false,
+      "expression": "Q_dot = U*A*F_corr*DTlm",
+      "conditions": "Steady heat exchanger; avoid applying this and jacket lumped equation to same transfer twice."
+    },
+    "heat_exchanger.fouling": {
+      "kind": "closure",
+      "reference_ids": [
+        "doran",
+        "idaes",
+        "bio"
+      ],
+      "requires_calibration": true,
+      "expression": "1/U = 1/U_clean+R_f",
+      "conditions": "Same area basis."
+    },
+    "heat_exchanger.jacket": {
+      "kind": "alternative_ODE",
+      "reference_ids": [
+        "doran",
+        "idaes",
+        "bio"
+      ],
+      "requires_calibration": false,
+      "expression": "C_th*dT/dt = U*A*(T_j-T)+H_elec-H_loss",
+      "conditions": "Closed lumped vessel; add stream/reaction terms from balance for open reactor."
+    },
+    "compressor.isentropic": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "idaes",
+        "doran"
+      ],
+      "requires_calibration": false,
+      "expression": "T_2s = T_1*(P_2/P_1)^((gamma-1)/gamma)",
+      "conditions": "Ideal gas; P_2>=P_1>0."
+    },
+    "compressor.actual": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "idaes",
+        "doran"
+      ],
+      "requires_calibration": false,
+      "expression": "T_2 = T_1+(T_2s-T_1)/eta_s",
+      "conditions": "0<eta_s<=1."
+    },
+    "compressor.power": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "idaes",
+        "doran"
+      ],
+      "requires_calibration": false,
+      "expression": "W_dot = m_dot*cp*(T_2-T_1)",
+      "conditions": "Adiabatic compressor; driver losses separate."
+    },
+    "separator.split": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "idaes",
+        "bio"
+      ],
+      "requires_calibration": false
+    },
+    "separator.mix_mass": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "idaes",
+        "bio"
+      ],
+      "requires_calibration": false
+    },
+    "separator.mix_energy": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "idaes",
+        "bio"
+      ],
+      "requires_calibration": false
+    },
+    "instrument_control.sensor": {
+      "kind": "ODE",
+      "reference_ids": [
+        "apm",
+        "idaes"
+      ],
+      "requires_calibration": false
+    },
+    "instrument_control.measurement": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "apm",
+        "idaes"
+      ],
+      "requires_calibration": false
+    },
+    "instrument_control.error": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "apm",
+        "idaes"
+      ],
+      "requires_calibration": false
+    },
+    "instrument_control.integral": {
+      "kind": "ODE",
+      "reference_ids": [
+        "apm",
+        "idaes"
+      ],
+      "requires_calibration": false
+    },
+    "instrument_control.pid": {
+      "kind": "closure",
+      "reference_ids": [
+        "apm",
+        "idaes"
+      ],
+      "requires_calibration": true
+    },
+    "instrument_control.saturation": {
+      "kind": "algebraic",
+      "reference_ids": [
+        "apm",
+        "idaes"
+      ],
+      "requires_calibration": false
+    }
+  }
+}
