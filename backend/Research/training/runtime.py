@@ -22,16 +22,21 @@ def _save(path, payload):
 
 def _sft(policy, optimizer, data, debug, stage):
     total = 0.
+    devices = range(torch.cuda.device_count()) if policy.device.type == "cuda" else ()
     for i, row in enumerate(data.rows(), 1):
         turn = policy.target(row)
+        for device in devices:
+            torch.cuda.reset_peak_memory_stats(device)
         loss = -policy.log_probs(turn).mean()
         if not torch.isfinite(loss):
             raise ValueError("Non-finite SFT loss.")
         total += loss.item()
         loss.backward()
         norm = step(policy, optimizer)
-        debug.log(stage, "update", dict(loss=loss.item(), gradient_norm=norm,
-                                        target_tokens=len(turn[1]), learning_rate=optimizer.param_groups[0]["lr"]))
+        peaks = {f"gpu_{d}/peak_allocated_gib": torch.cuda.max_memory_allocated(d) / 2**30 for d in devices}
+        debug.log(stage, "update", dict(loss=loss.item(), gradient_norm=norm, sequence_tokens=sum(map(len, turn)),
+                                        target_tokens=len(turn[1]), learning_rate=optimizer.param_groups[0]["lr"],
+                                        **peaks))
         debug.progress(i)
         if stage == "cold-start" and (i==1 or i%100==0):
             state = dict(step=i, actions=data.count, cumulative_nll=total, optimizer=optimizer.state_dict(),

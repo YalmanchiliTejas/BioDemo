@@ -30,7 +30,7 @@ class Policy:
         inkling = config.model_type == "inkling2_loop"
         targets = "all-linear"
         if inkling:
-            from .inkling_loader import TARGETS, load_inkling
+            from .inkling_loader import TARGETS, configure_training, load_inkling
             model = load_inkling(args.model, config)
             targets = TARGETS
         else:
@@ -51,12 +51,7 @@ class Policy:
             self.model.to(self.device)
         self.model.eval()
         if inkling and training:
-            model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
-            for layer in model.model.language_model.layers[-2:]:
-                layer.train()
-                for module in layer.modules():
-                    if getattr(module, "attention_dropout", 0):
-                        raise ValueError("Require dropout-free checkpointing.")
+            configure_training(model)
         self.params = [p for p in self.model.parameters() if p.requires_grad]
         if training and not self.params:
             raise ValueError("No trainable adapters.")

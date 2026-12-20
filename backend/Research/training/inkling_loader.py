@@ -37,3 +37,15 @@ def load_inkling(folder, config):
 
 # Limit backpropagation to the final attention blocks. Keep loop and image weights frozen.
 TARGETS = r"model\.language_model\.layers\.(22|23)\.self_attn\.(q_proj|v_proj)\.linear"
+
+
+def configure_training(model):
+    """Checkpoint the adapter layers without retaining the frozen loop's activations."""
+    model.activation_checkpointing_enable(activation_checkpointing_kwargs={"use_reentrant": False})
+    # Transformers also enables gradients on embedding outputs. Non-reentrant
+    # checkpointing can start the graph at the first trainable LoRA projection.
+    model.disable_input_require_grads()
+    for layer in model.model.language_model.layers[-2:]:
+        layer.train()
+        if any(getattr(module, "attention_dropout", 0) for module in layer.modules()):
+            raise ValueError("Require dropout-free checkpointing.")
