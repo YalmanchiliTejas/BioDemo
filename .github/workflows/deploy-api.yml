@@ -5,12 +5,14 @@ on:
     branches: [main]
     paths:
       - backend/**
+      - calibration/**
       - frontend/**
       - .github/workflows/deploy-api.yml
   pull_request:
     branches: [main]
     paths:
       - backend/**
+      - calibration/**
       - frontend/**
       - .github/workflows/deploy-api.yml
   workflow_dispatch:
@@ -57,3 +59,20 @@ jobs:
       - run: npm run lint
       - run: npm run check:auth
       - run: npm run build
+
+  twins:
+    name: Twin harness and offline audit
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            calibration/pyproject.toml
+            backend/Research/digital_twin_agent/requirements.txt
+      - name: Install solver and hosted client
+        run: python -m pip install './calibration[test]' -r backend/Research/digital_twin_agent/requirements.txt
+      - name: Test the harness with synthetic equipment and stubbed HTTP
+        run: python -m pytest -q calibration/tests backend/Research/digital_twin_agent/tests backend/Research/rl_environment/tests
