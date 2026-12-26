@@ -5,9 +5,9 @@ The FastAPI entry point is `python -m src.lifesci serve`. It serves the diagnost
 ## Scope and authorization
 
 - Set `LIFESCI_AUTH_MODE=supabase`, `SUPABASE_URL`, and `DEPLOYMENT_TENANT` for organization access. Set `LIFESCI_MULTI_TENANT=1` to enable selection among stored memberships. A granted site role and a product grant are both required for site diagnostics. Supabase QA signing requires a recent verified sign-in.
-- An API deployment using the existing OIDC integration can set `LIFESCI_AUTH_MODE=oidc`, `OIDC_ISSUER`, `OIDC_AUDIENCE`, `OIDC_JWKS_URL`, and `DEPLOYMENT_TENANT`. The web sign-in uses Supabase. The existing OIDC access token format lacks a verified sign-in timestamp for QA signing.
+- An API deployment using the existing OIDC integration can set `LIFESCI_AUTH_MODE=oidc`, `OIDC_ISSUER`, `OIDC_AUDIENCE`, `OIDC_JWKS_URL`, and `DEPLOYMENT_TENANT`. The existing OIDC access token format lacks a verified sign-in timestamp for QA signing.
 - Point `SIEVANCE_DIAGNOSTIC_SCOPE_FILE` at a JSON array of policy entries. Each entry has a `scope` object with `tenant_id`, `site_id`, and `product_scope`, plus `site_label`, `product_label`, `unit_operations`, and `policy_version`. A policy may restrict `allowed_modes`. Site policies enroll inert equipment and release assay review.
-- Use `LIFESCI_CORS_ORIGINS` to allow the frontend origin. Serve development-header authentication on loopback only.
+- Use `LIFESCI_CORS_ORIGINS` to allow a trusted client origin. Serve development-header authentication on loopback only.
 
 An administrator can enroll an existing identity using the operator CLI. Set the deployment environment and runtime database before running these commands. The first command also registers the organization in the user's membership directory.
 
